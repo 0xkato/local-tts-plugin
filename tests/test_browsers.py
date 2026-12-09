@@ -440,3 +440,58 @@ def test_the_play_button_can_be_switched_off_from_the_toolbar_panel(browser, sit
         in_panel(browser, lambda: flip_play_button(browser, True))
     select_story(browser)
     assert wait_for(lambda: shadow(browser, ".bubble.shown"))
+
+
+FOOTER = """
+return Object.fromEntries([...document.querySelectorAll("footer [data-command]")].map((item) =>
+  [item.dataset.command, item.querySelector("button")?.textContent
+                         ?? [...item.querySelectorAll("kbd")].map((key) => key.textContent).join(" ")]));
+"""
+
+CHANGE_SHORTCUT = """
+const done = arguments[arguments.length - 1];
+const [name, shortcut] = arguments;
+(shortcut === null ? browser.commands.reset(name) : browser.commands.update({ name, shortcut }))
+  .then(() => done(null), (e) => done(String(e)));
+"""
+
+
+def test_the_panel_shows_the_shortcuts_the_browser_set(browser):
+    """A browser leaves a suggested shortcut unset when one of its own
+    features has the keys (Chrome's Reading mode has Alt+Shift+R outside the
+    Mac), and people can change them. The panel shows the keys that are set,
+    and offers to set one where there is none."""
+    alt, shift = ("⌥", "⇧") if sys.platform == "darwin" else ("Alt", "Shift")
+    read = "R" if sys.platform == "darwin" else "Y"
+
+    def footer():
+        wait_for(lambda: browser.find_elements("css selector", "footer [data-command] :is(kbd, button)"))
+        return browser.execute_script(FOOTER)
+
+    def change(shortcut):   # only Firefox lets an extension change its keys
+        error = browser.execute_async_script(CHANGE_SHORTCUT, "read-selection", shortcut)
+        assert error is None, error
+        browser.refresh()
+
+    def check():
+        assert footer() == {"read-selection": f"{alt} {shift} {read}", "toggle-pause": f"{alt} {shift} P"}
+        if browser.name != "firefox":
+            return
+        try:
+            change("Alt+Shift+K")
+            assert footer()["read-selection"] == f"{alt} {shift} K"
+            change("")
+            assert footer()["read-selection"] == "Set a shortcut"
+            panel, tabs = browser.current_window_handle, set(browser.window_handles)
+            browser.find_element("css selector", 'footer [data-command="read-selection"] button').click()
+            opened = wait_for(lambda: set(browser.window_handles) - tabs).pop()
+            browser.switch_to.window(opened)
+            try:
+                assert wait_for(lambda: browser.current_url.startswith("about:addons")), browser.current_url
+            finally:
+                browser.close()
+                browser.switch_to.window(panel)
+        finally:
+            change(None)
+
+    in_panel(browser, check)
