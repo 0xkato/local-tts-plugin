@@ -47,7 +47,8 @@ def populate(root):
     shutil.copytree(ROOT / "extension", root, dirs_exist_ok=True)
     target = root / "portable"
     target.mkdir()
-    for name in ("transport.js", "audio.html", "audio.mjs", "synth.mjs", "text.mjs", "voices.mjs"):
+    for name in ("transport.js", "audio.html", "audio.mjs", "offscreen.mjs", "firefox-transport.mjs",
+                 "synth.mjs", "text.mjs", "voices.mjs"):
         shutil.copy(PORTABLE / name, target / name)
 
     lock = json.loads((PORTABLE / "model-assets.json").read_text())
@@ -105,7 +106,7 @@ def archive(root, browser, version):
         loader.write_text('importScripts("portable/transport.js", "background.js");\n', encoding="utf-8")
     else:
         loader.unlink(missing_ok=True)
-        manifest["background"] = {"scripts": ["portable/transport.js", "background.js"]}
+        manifest["background"] = {"type": "module", "scripts": ["portable/firefox-transport.mjs", "background.js"]}
     (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     dest = DIST / f"local-tts-{version}-{browser}.zip"
     with tempfile.NamedTemporaryFile(dir=DIST, delete=False) as f:

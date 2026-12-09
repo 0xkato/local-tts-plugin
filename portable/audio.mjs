@@ -1,7 +1,6 @@
 import { sentenceSpans } from "./text.mjs";
 import { catalog, voices } from "./voices.mjs";
 
-const api = globalThis.browser ?? globalThis.chrome;
 const rate = 24000;
 const idleMs = 5 * 60 * 1000;
 let port, worker, context, source, idleTimer, heartbeat;
@@ -74,10 +73,7 @@ function idle() {
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
     send({ type: "bye", reason: "idle" });
-    const old = port;
-    port = null;
-    release();
-    old?.disconnect();
+    port?.disconnect();
   }, idleMs);
 }
 
@@ -221,18 +217,19 @@ function handle(message) {
   }
 }
 
-function attach() {
-  if (port) return;
-  const connection = api.runtime.connect({ name: "portable-kokoro-audio" });
-  port = connection;
-  connection.onMessage.addListener(handle);
-  connection.onDisconnect.addListener(() => {
-    if (port !== connection) return;
-    port = null;
-    release();
-  });
+export function connectAudio(receive, disconnected) {
+  port?.disconnect();
+  const channel = {
+    postMessage: receive,
+    disconnect() {
+      if (port !== channel) return;
+      port = null;
+      release();
+      disconnected();
+    },
+  };
+  port = channel;
   heartbeat = setInterval(() => send({ type: "heartbeat" }), 15000);
   idle();
+  return { postMessage: handle, disconnect: channel.disconnect };
 }
-api.runtime.onMessage.addListener(message => { if (message?.type === "attach-kokoro-audio") attach(); });
-attach();
