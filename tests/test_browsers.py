@@ -304,6 +304,30 @@ def test_follow_along_scrolls_only_while_it_is_on(browser, site):
     shadow(browser, ".close").click()
 
 
+def test_scrolling_away_holds_the_page_until_you_ask_for_the_sentence(browser, site):
+    """Following along, the page scrolls to each sentence. Scroll away yourself
+    and it stays where you put it, however long the reading goes on, until you
+    click the bar's text to go back to the sentence."""
+    from selenium.webdriver.common.action_chains import ActionChains
+
+    def wheel_to_the_top():
+        # Firefox can stop a wheel turn short while the page is still gliding
+        ActionChains(browser).scroll_by_amount(0, -100000).perform()
+        time.sleep(0.3)
+        return scroll_y(browser) == 0
+
+    open_page(browser, f"{site}/steps.html").click()
+    wait_for(lambda: "Sentence 3 of 40" in (shadow(browser, ".sub").text or ""))
+    wait_for(lambda: scroll_y(browser) > 600)
+    wait_for(wheel_to_the_top)
+    time.sleep(5.5)   # past the old four-second grace, while the reading moves on
+    assert shadow(browser, '.bar.shown[data-state="playing"]'), "the reading ended too soon to tell"
+    assert scroll_y(browser) == 0, "the page was pulled back to the sentence"
+    shadow(browser, ".meta").click()   # "Show the sentence being read"
+    wait_for(lambda: scroll_y(browser) > 600)
+    shadow(browser, ".close").click()
+
+
 METER = """
 const done = arguments[arguments.length - 1];
 const bars = document.querySelector("local-tts-ui").shadowRoot.querySelectorAll(".viz i");
