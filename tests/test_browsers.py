@@ -458,11 +458,12 @@ const [name, shortcut] = arguments;
 
 def test_the_panel_shows_the_shortcuts_the_browser_set(browser):
     """A browser leaves a suggested shortcut unset when one of its own
-    features has the keys (Chrome's Reading mode has Alt+Shift+R outside the
-    Mac), and people can change them. The panel shows the keys that are set,
-    and offers to set one where there is none."""
+    features has the keys (outside the Mac, Chrome gives Alt+Shift+R to
+    Reading mode and Alt+Shift+P to new tab groups), and people can change
+    them. The panel shows the keys that are set, and offers to set one where
+    there is none."""
     alt, shift = ("⌥", "⇧") if sys.platform == "darwin" else ("Alt", "Shift")
-    read = "R" if sys.platform == "darwin" else "Y"
+    read, pause = ("R", "P") if sys.platform == "darwin" else ("Y", "K")
 
     def footer():
         wait_for(lambda: browser.find_elements("css selector", "footer [data-command] :is(kbd, button)"))
@@ -474,12 +475,12 @@ def test_the_panel_shows_the_shortcuts_the_browser_set(browser):
         browser.refresh()
 
     def check():
-        assert footer() == {"read-selection": f"{alt} {shift} {read}", "toggle-pause": f"{alt} {shift} P"}
+        assert footer() == {"read-selection": f"{alt} {shift} {read}", "toggle-pause": f"{alt} {shift} {pause}"}
         if browser.name != "firefox":
             return
         try:
-            change("Alt+Shift+K")
-            assert footer()["read-selection"] == f"{alt} {shift} K"
+            change("Alt+Shift+J")
+            assert footer()["read-selection"] == f"{alt} {shift} J"
             change("")
             assert footer()["read-selection"] == "Set a shortcut"
             panel, tabs = browser.current_window_handle, set(browser.window_handles)
