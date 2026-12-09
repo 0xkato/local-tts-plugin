@@ -106,6 +106,21 @@ def measure_voice_samples(driver, browser, manifest):
     return measured
 
 
+def shortcuts(driver):
+    """The keys the browser set for the extension's commands. A browser leaves
+    a suggested key unset when one of its own features has it, as Chrome's
+    Reading mode has Alt+Shift+R outside the Mac. Run on an extension page."""
+    keys = driver.execute_async_script("""
+        const done = arguments[0];
+        (globalThis.browser ?? chrome).commands.getAll().then(
+          all => done(Object.fromEntries(all.map(c => [c.name, c.shortcut || ""]))),
+          error => done({error: String(error)}));
+    """)
+    keys = {name: keys.get(name) for name in ("read-selection", "toggle-pause")}
+    assert all(keys.values()), ("a shortcut was left unset", keys)
+    return keys
+
+
 def smoke(name, archive):
     if not archive.is_file():
         raise AssertionError(f"Missing release archive: {archive}")
@@ -187,8 +202,10 @@ def smoke(name, archive):
             samples = measure_voice_samples(driver, name, manifest)
             if not result["reducedMotion"]:
                 assert result["peak"] > 30, (result, samples)
+            keys = shortcuts(driver)
             print(f"{name} {driver.capabilities['browserVersion']}: six highlighted sentences, "
-                  f"pause/resume, skip, speed, stop, offline; reduced motion {result['reducedMotion']}; PCM {samples}", flush=True)
+                  f"pause/resume, skip, speed, stop, offline; reduced motion {result['reducedMotion']}; "
+                  f"PCM {samples}; shortcuts {keys}", flush=True)
         finally:
             driver.quit()
             site.shutdown()
