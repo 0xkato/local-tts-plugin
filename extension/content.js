@@ -160,24 +160,30 @@
     }
   }
 
+  // Follow along: scroll the page to the sentence being read. A setting,
+  // remembered across pages. Scroll the reading out of sight yourself and
+  // the page stays where you put it, until the sentence being read is back
+  // in sight or you click the bar's text to go to it.
+  let follow = true;
+  let held = false;
   let lastUserScroll = 0;
-  const userScrolled = () => { lastUserScroll = Date.now(); };
+  const userScrolled = () => { held = true; lastUserScroll = Date.now(); };
   addEventListener("wheel", userScrolled, { passive: true, capture: true });
   addEventListener("touchmove", userScrolled, { passive: true, capture: true });
   addEventListener("keydown", (e) => {
+    // Not keys typed into a field, or pressed on the player itself
+    if (e.target.isContentEditable || e.target.closest?.("input, textarea, select, local-tts-ui")) return;
     if (["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", " "].includes(e.key)) userScrolled();
   }, { capture: true });
 
-  // Follow along: scroll the page to the sentence being read. A setting,
-  // remembered across pages; while it is on, scrolling yourself still
-  // holds it off for a few seconds.
-  let follow = true;
-
   function keepInView(range, force = false) {
-    if (!range) return;
-    if (!force && (!follow || Date.now() - lastUserScroll < 4000)) return;
+    if (!range || !(force || follow)) return;
     const rect = range.getBoundingClientRect();
     if (!rect.height) return;
+    if (force) held = false;
+    else if (Date.now() - lastUserScroll < 1500) return;   // still scrolling
+    else if (rect.bottom > 0 && rect.top < innerHeight) held = false;
+    if (held) return;
     const bottomLimit = innerHeight - (ui.bar.offsetHeight || 0) - 40;
     if (rect.top >= 64 && rect.bottom <= bottomLimit) return;
     scrollBy({ top: rect.top - innerHeight * 0.3, behavior: reducedMotion.matches ? "auto" : "smooth" });
@@ -553,6 +559,7 @@
     getSelection().removeAllRanges();
     clearTimeout(hideTimer);
     highlight(null);
+    held = false;
     current = { id: null, doc, sentences: null, index: startIndex, total: 0, state: "loading",
                 speed: 1.5, detached: false };
     early = [];
