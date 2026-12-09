@@ -5,8 +5,33 @@ neural voices that run entirely on your own computer.
 
 ![Local TTS reading an article: the sentence being read is highlighted, with the control bar in the corner](.github/screenshot.png)
 
-Works in **Firefox**, **Chrome** and **Brave**. The voices come from
-[local-tts](https://github.com/0xkato/local-tts), which also has a desktop app.
+## Download for Windows or macOS
+
+The free **portable edition** includes Kokoro Heart and seven more English voices.
+The same browser download works on Windows and macOS. Speech is generated on
+your computer, including the first time you use it.
+
+1. Download the [Chromium ZIP for Windows and Mac](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.0-beta.1/local-tts-0.3.0-chromium.zip).
+   On Windows, right-click it and choose **Extract All**. On a Mac, double-click
+   the ZIP. Keep the extracted folder somewhere permanent.
+2. Open `chrome://extensions` in Chrome, `edge://extensions` in Edge, or
+   `brave://extensions` in Brave. Enable **Developer mode**, choose **Load
+   unpacked**, and select the folder containing `manifest.json`.
+3. Open or refresh an article. Highlight a paragraph and click **▶**.
+   The toolbar panel lets you pick a different voice.
+
+**Firefox 140+ preview.** Download the [Firefox ZIP](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.0-beta.1/local-tts-0.3.0-firefox.zip).
+Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**
+and select the ZIP. Firefox removes temporary installations on restart. A
+permanent installation of this edition requires a Mozilla-signed release.
+
+These are prerelease downloads. Chrome and Firefox are covered by the browser
+tests. Edge and Brave use the Chromium package. Each package includes the
+model and runs without Python, a separate helper, an account, or an API key.
+Remove it from your browser's extensions page to uninstall.
+
+The [desktop application](https://github.com/0xkato/local-tts) and the
+optional native edition below also support Phonon and Ming.
 
 ## Features
 
@@ -17,14 +42,18 @@ Works in **Firefox**, **Chrome** and **Brave**. The voices come from
   page scrolls with it. Switch that off to look around while it reads.
 - **A small control bar.** Pause, previous and next sentence, speed from 0.5×
   to 2×, and a level meter that moves with the voice.
-- **Voices you can choose.** Kokoro (Heart by default), Phonon and Ming, with
-  several voices each, American and British.
+- **Voices you can choose.** The portable edition includes American and British
+  Kokoro voices, with Heart selected by default.
 - **Private.** The text never leaves your computer: no account, no cloud, no
   tracking.
 - **Light.** The voice model loads when you press play and is unloaded after
   five minutes of quiet.
 
-## Requirements
+## Native edition on macOS
+
+Choose this edition if you want to use Phonon or Ming as well as Kokoro.
+
+### Requirements for the native edition
 
 - A Mac. Kokoro and Ming need Apple Silicon; Phonon also runs on Intel Macs.
   Linux may work with Phonon but is untested.
@@ -36,7 +65,7 @@ Works in **Firefox**, **Chrome** and **Brave**. The voices come from
 - About 1.3 GB of disk for the voice software, plus 220 MB to 3 GB per voice,
   downloaded the first time that voice reads.
 
-## Install
+### Install the native edition
 
 **1. The tools**
 
@@ -61,7 +90,7 @@ cloned folder is not needed afterwards.
 **3. The extension**
 
 - **Firefox:** download `local-tts.xpi` from
-  [Releases](https://github.com/0xkato/local-tts-plugin/releases) and open it in
+  [the native release](https://github.com/0xkato/local-tts-plugin/releases/tag/v0.2.1) and open it in
   Firefox, then click **Add**.
 - **Chrome or Brave:** open `chrome://extensions` (or `brave://extensions`),
   turn on **Developer mode**, click **Load unpacked** and pick
@@ -86,14 +115,22 @@ changed in your browser's settings for extension shortcuts.
 
 ## How it works
 
+In the portable edition, the extension splits a selection into sentences and
+sends each one to a browser worker. The worker pronounces the text with Misaki
+and runs the packaged Kokoro model with ONNX Runtime Web. An extension page
+plays the waveform and reports the current sentence and audio levels to the
+article. Switching tabs keeps the reading going. Closing the article stops it.
+Pausing or stopping allows the model to be released after five minutes.
+
+The native edition uses the desktop engine and a separate helper:
+
 ```
 browser extension ──native messaging──▶ helper program ──▶ voice worker
   play button, control bar,              sentences, playback   Kokoro / Phonon / Ming
   sentence highlighting                  (local-tts engine)
 ```
 
-A browser extension cannot run a voice model, so the extension hands the text
-to a small helper program on your computer, over the browser's *native
+The native extension hands the text to a small helper program on your computer, over the browser's *native
 messaging* channel, which only this extension can reach. The helper splits
 the text into sentences, has the voice prepare the next few while one plays,
 and plays the audio; the page shows which sentence is being read. When
@@ -109,7 +146,7 @@ your computer and nowhere else. Nothing is sent over the network, and nothing
 is collected. Your voice and speed choices are kept in the browser's storage
 for the extension.
 
-## Troubleshooting
+## Troubleshooting the native edition
 
 - **"The Local TTS helper isn't installed"**: run `./install.sh`.
 - **No play button on a page**: extensions can't run on the browser's own pages
@@ -122,7 +159,7 @@ for the extension.
 - **Logs**: `~/.local/share/local-tts-plugin/host.log`, and `voices-worker.log`
   next to it.
 
-## Uninstall
+## Uninstall the native edition
 
 Remove the extension from your browser, then:
 
@@ -136,6 +173,26 @@ The voices stay in `~/.local/share/local-tts/voices-env`, and their models in
 those too if it doesn't.
 
 ## Development
+
+To build the portable downloads, install Node.js 22+ and Python 3.10+ and run:
+
+```sh
+npm ci --ignore-scripts
+npm test
+python scripts/build_portable.py
+```
+
+The build verifies the pinned model and voice file hashes and writes the
+archives to `dist/`. The GitHub Actions workflow tests those exact archives in
+clean browser profiles on Windows and macOS with remote connections blocked.
+To run the same check locally with Selenium installed:
+
+```sh
+python tests/check_portable_browser.py chrome dist/local-tts-0.3.0-chromium.zip
+python tests/check_portable_browser.py firefox dist/local-tts-0.3.0-firefox.zip
+```
+
+### Native helper development
 
 ```bash
 ./install.sh --dev        # the helper runs from this folder: edits apply at once

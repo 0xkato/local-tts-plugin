@@ -11,7 +11,8 @@ const HOST = "local_tts_plugin";
 const DEFAULTS = { engine: null, voices: {}, speed: 1.5, follow: true, bubble: true };
 const MISSING =
   "The Local TTS helper isn't installed. Run ./install.sh from the local-tts-plugin folder, then try again.";
-const CRASHED =
+const portable = typeof globalThis.connectPortableKokoro === "function";
+const CRASHED = portable ? "Kokoro stopped. Press Play to start it again." :
   "The Local TTS helper stopped unexpectedly. Details: ~/.local/share/local-tts-plugin/host.log";
 const LIVE = ["loading", "playing", "paused"];
 
@@ -40,14 +41,18 @@ function connect() {
   sawBye = false;
   host = { state: "connecting", message: "" };
   try {
-    port = api.runtime.connectNative(HOST);
+    if (portable) {
+      port = globalThis.connectPortableKokoro(fromHost, disconnected);
+    } else {
+      port = api.runtime.connectNative(HOST);
+      port.onMessage.addListener(fromHost);
+      port.onDisconnect.addListener(disconnected);
+    }
   } catch (error) {
     port = null;
     disconnected({ error });
     return null;
   }
-  port.onMessage.addListener(fromHost);
-  port.onDisconnect.addListener(disconnected);
   port.postMessage({ type: "hello" });
   broadcast();
   return port;
@@ -68,7 +73,7 @@ function toHost(message) {
 function disconnected(p) {
   const error = (p && p.error && p.error.message) || (api.runtime.lastError && api.runtime.lastError.message) || "";
   port = null;
-  if (/no such native application|not found|manifest/i.test(error)) {
+  if (!portable && /no such native application|not found|manifest/i.test(error)) {
     host = { state: "missing", message: MISSING };
   } else if (sawBye || !error) {
     host = { state: "idle", message: "" };
@@ -76,7 +81,7 @@ function disconnected(p) {
     host = { state: "error", message: CRASHED };
   }
   if (reading && LIVE.includes(reading.state)) {
-    if (sawBye && reading.state === "paused") {
+    if ((sawBye || portable) && reading.state === "paused") {
       // Quit to free the model while paused: keep the place, resume restarts
       reading.detached = true;
       toTab({ type: "detached", readingId: reading.id });
@@ -171,13 +176,11 @@ function control(action) {
     broadcast();
     return;
   }
-  if (!port) {
-    if (reading.detached && reading.state === "paused" && (action === "resume" || action === "toggle")) {
-      toTab({ type: "restart", readingId: reading.id });
-    }
+  if (reading.detached && reading.state === "paused" && (action === "resume" || action === "toggle")) {
+    toTab({ type: "restart", readingId: reading.id });
     return;
   }
-  toHost({ type: action });
+  if (port) toHost({ type: action });
 }
 
 async function saveSettings(change) {

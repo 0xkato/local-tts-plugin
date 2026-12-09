@@ -6,6 +6,11 @@ const api = globalThis.browser ?? globalThis.chrome;
 const $ = (id) => document.getElementById(id);
 const port = api.runtime.connect({ name: "popup" });
 let status = null;
+api.runtime.getPlatformInfo().then(({ os }) => {
+  if (os !== "mac") return;
+  for (const key of document.querySelectorAll(".alt-key")) key.textContent = "⌥";
+  for (const key of document.querySelectorAll(".shift-key")) key.textContent = "⇧";
+});
 
 port.onMessage.addListener((message) => {
   if (message.type === "status") {

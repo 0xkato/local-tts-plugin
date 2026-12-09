@@ -1,0 +1,149 @@
+"""Exercise the actual release archive with a clean browser and blocked remote HTTP."""
+import argparse
+import functools
+import http.server
+import json
+from pathlib import Path
+import tempfile
+import threading
+import time
+import zipfile
+
+from selenium import webdriver
+from selenium.webdriver.common.selenium_manager import SeleniumManager
+from selenium.webdriver.support.ui import WebDriverWait
+
+PAGES = Path(__file__).parent / "pages"
+
+
+class PageHandler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self'")
+        super().end_headers()
+
+    def log_message(self, *args):
+        pass
+
+
+def open_browser(name, archive, tmp):
+    paths = SeleniumManager().binary_paths(["--browser", name, "--force-browser-download", "--avoid-stats"])
+    if name == "firefox":
+        options = webdriver.FirefoxOptions()
+        options.binary_location = paths["browser_path"]
+        options.add_argument("-headless")
+        options.set_preference("network.proxy.type", 1)
+        for scheme in ("http", "ssl"):
+            options.set_preference("network.proxy." + scheme, "127.0.0.1")
+            options.set_preference("network.proxy." + scheme + "_port", 9)
+        options.set_preference("network.proxy.no_proxies_on", "127.0.0.1,localhost")
+        driver = webdriver.Firefox(options=options, service=webdriver.FirefoxService(paths["driver_path"]))
+        try:
+            driver.install_addon(str(archive.resolve()), temporary=True)
+        except Exception:
+            driver.quit()
+            raise
+        return driver
+
+    extension = tmp / "extension"
+    with zipfile.ZipFile(archive) as package:
+        package.extractall(extension)
+    options = webdriver.ChromeOptions()
+    options.binary_location = paths["browser_path"]
+    for flag in ("--headless=new", "--mute-audio", "--no-first-run",
+                 f"--user-data-dir={tmp / 'profile'}", f"--load-extension={extension}",
+                 "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=localhost;127.0.0.1"):
+        options.add_argument(flag)
+    options.add_experimental_option("excludeSwitches", ["disable-extensions"])
+    return webdriver.Chrome(options=options, service=webdriver.ChromeService(paths["driver_path"]))
+
+
+def smoke(name, archive):
+    if not archive.is_file():
+        raise AssertionError(f"Missing release archive: {archive}")
+    with zipfile.ZipFile(archive) as package:
+        manifest = json.loads(package.read("manifest.json"))
+        assert "nativeMessaging" not in manifest["permissions"]
+        assert "connect-src 'self'" in manifest["content_security_policy"]["extension_pages"]
+    serve = functools.partial(PageHandler, directory=str(PAGES))
+    with tempfile.TemporaryDirectory() as directory, http.server.ThreadingHTTPServer(("127.0.0.1", 0), serve) as site:
+        threading.Thread(target=site.serve_forever, daemon=True).start()
+        driver = open_browser(name, archive, Path(directory))
+        try:
+            driver.set_window_size(1280, 860)
+            driver.get(f"http://127.0.0.1:{site.server_port}/csp.html")
+            select = """
+              const s = getSelection();
+              s.selectAllChildren(document.getElementById('story'));
+              document.dispatchEvent(new MouseEvent('mouseup', {bubbles:true, button:0}));
+            """
+            shadow = "document.querySelector('local-tts-ui')?.shadowRoot"
+            wait = WebDriverWait(driver, 90, poll_frequency=0.1)
+            def element(selector):
+                return driver.execute_script(f"return {shadow}?.querySelector(arguments[0])", selector)
+            def offer(_):
+                driver.execute_script(select)
+                time.sleep(0.25)
+                return element(".bubble.shown")
+            bubble = wait.until(offer)
+            driver.execute_script(f"""
+              window.observed = {{ seen: [], peak: 0, states: [] }};
+              window.scan = () => {{
+                const root = {shadow};
+                const state = root.querySelector('.bar').dataset.state;
+                if (state && window.observed.states.at(-1) !== state) window.observed.states.push(state);
+                const r = CSS.highlights.get('local-tts-sentence')?.values().next().value;
+                if (r && window.observed.seen.at(-1) !== String(r)) window.observed.seen.push(String(r));
+                for (const b of root.querySelectorAll('.viz i')) {{
+                  window.observed.peak = Math.max(window.observed.peak, parseFloat(b.style.height) || 0);
+                }}
+              }};
+              new MutationObserver(window.scan).observe({shadow}, {{subtree:true, attributes:true, childList:true}});
+            """)
+            bubble.click()
+            def state(wanted):
+                def check(_):
+                    error = element('.bar[data-state="error"]')
+                    if error:
+                        raise AssertionError(error.text)
+                    return element(f'.bar[data-state="{wanted}"]')
+                return wait.until(check)
+            state("playing")
+            element(".main").click()
+            state("paused")
+            paused = element(".sub").text
+            time.sleep(0.4)
+            assert paused == element(".sub").text
+            element(".main").click()
+            state("finished")
+            result = driver.execute_script("return window.observed")
+            assert result["seen"] == [
+                "Why it matters", "The study ran for ten years, and the results surprised everyone.",
+                "Its authors called it a turning point 😀.", "Nobody expected that.",
+                "First finding in the list", "Second finding",
+            ], result
+            assert result["peak"] > 30, result
+            assert "Heart" in element(".title").text
+
+            wait.until(offer).click()
+            state("playing")
+            element(".next").click()
+            wait.until(lambda _: "Sentence 2 of 6" in element(".sub").text)
+            element(".plus").click()
+            wait.until(lambda _: "1.6" in element(".value").text)
+            element(".close").click()
+            time.sleep(1)
+            assert not element(".bar.shown"), "a cancelled reading reopened"
+            assert not driver.execute_script("return CSS.highlights.has('local-tts-sentence')")
+            print(f"{name} {driver.capabilities['browserVersion']}: six highlighted sentences, "
+                  f"pause/resume, skip, speed, stop, non-silent Kokoro Heart (meter {result['peak']}%), offline", flush=True)
+        finally:
+            driver.quit()
+            site.shutdown()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("browser", choices=("chrome", "firefox"))
+    parser.add_argument("archive", type=Path)
+    args = parser.parse_args()
+    smoke(args.browser, args.archive)
