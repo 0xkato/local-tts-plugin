@@ -156,7 +156,8 @@ def smoke(name, archive):
             element(".main").click()
             state("paused")
             paused = element(".sub").text
-            time.sleep(0.4)
+            # Firefox can unload the background page after 30 seconds.
+            time.sleep(40 if name == "firefox" else 0.4)
             assert paused == element(".sub").text
             element(".main").click()
             state("finished")

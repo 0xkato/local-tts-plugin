@@ -144,7 +144,8 @@ button can appear wherever you select text. It reads a page only when you
 press play, and then only the text you selected, which goes to the helper on
 your computer and nowhere else. Nothing is sent over the network, and nothing
 is collected. Your voice and speed choices are kept in the browser's storage
-for the extension.
+for the extension. During a pause the portable edition keeps the tab and
+sentence position in temporary session storage so it can resume.
 
 ## Troubleshooting the native edition
 

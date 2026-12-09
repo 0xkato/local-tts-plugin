@@ -30,9 +30,33 @@ let nextId = Date.now() % 1e9;
 let settings = { ...DEFAULTS };
 const popups = new Set();
 
-const settingsLoaded = api.storage.local.get(DEFAULTS).then((stored) => {
+let savedPause = false;
+let pauseWrite = Promise.resolve();
+const settingsLoaded = Promise.all([
+  api.storage.local.get(DEFAULTS),
+  portable ? api.storage.session.get("pausedReading") : {},
+]).then(([stored, session]) => {
   settings = { ...DEFAULTS, ...stored };
+  if (session.pausedReading) {
+    reading = { ...session.pausedReading, state: "paused", detached: true };
+    savedPause = true;
+    toTab({ type: "detached", readingId: reading.id });
+  }
 });
+
+// Firefox can unload its background page during a pause. The selection stays
+// in the article. Only the routing information and position survive here.
+function savePause() {
+  if (!portable) return;
+  const paused = reading?.state === "paused";
+  if (!paused && !savedPause) return;
+  savedPause = paused;
+  const snapshot = paused ? { id: reading.id, tabId: reading.tabId, frameId: reading.frameId,
+    index: reading.index, total: reading.total, speed: reading.speed,
+    engineName: reading.engineName, voiceLabel: reading.voiceLabel } : null;
+  pauseWrite = pauseWrite.then(() => snapshot ? api.storage.session.set({ pausedReading: snapshot })
+                                              : api.storage.session.remove("pausedReading")).catch(() => {});
+}
 
 // ── The helper ──────────────────────────────────────────────────────────
 
@@ -102,6 +126,9 @@ function fromHost(message) {
       catalog = message;
       break;
     case "heartbeat":
+      if (portable && reading && ["playing", "loading"].includes(reading.state)) {
+        toTab({ type: "reading-ping", readingId: reading.id });
+      }
       return;
     case "bye":
       sawBye = true;
@@ -135,6 +162,7 @@ function fromHost(message) {
         reading.voiceLabel = message.voiceLabel;
       }
       if ("speed" in message) reading.speed = message.speed;
+      savePause();
       toTab({ type: "host", message });
       break;
   }
@@ -158,6 +186,7 @@ async function startReading(message, sender) {
   reading = { id: ++nextId, tabId, frameId, state: "loading", index: message.startIndex || 0,
               total: 0, message: null, engineName: null, voiceLabel: null, speed: settings.speed,
               detached: false };
+  savePause();
   // Every engine's chosen voice: the helper may fall back to another engine
   toHost({ type: "play", text: message.text, readingId: reading.id, engine: settings.engine,
            voices: settings.voices, speed: settings.speed, startIndex: message.startIndex || 0 });
@@ -173,6 +202,7 @@ function control(action) {
   if (action === "stop") {
     if (port) toHost({ type: "stop" });
     reading.state = "stopped";
+    savePause();
     broadcast();
     return;
   }
@@ -220,7 +250,7 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
       startReading(message, sender).then(sendResponse, (e) => sendResponse({ error: String(e) }));
       return true;
     case "control":
-      if (fromReadingTab(sender)) control(message.action);
+      settingsLoaded.then(() => { if (fromReadingTab(sender)) control(message.action); });
       return false;
     case "speed":
       saveSettings({ speed: message.value });
@@ -233,11 +263,13 @@ api.runtime.onMessage.addListener((message, sender, sendResponse) => {
                                          voices: settings.voices }));
       return false;
     case "page-gone":
-      if (fromReadingTab(sender)) {
-        control("stop");
-        reading = null;
-        broadcast();
-      }
+      settingsLoaded.then(() => {
+        if (fromReadingTab(sender)) {
+          control("stop");
+          reading = null;
+          broadcast();
+        }
+      });
       return false;
   }
   return false;
@@ -247,7 +279,8 @@ function fromReadingTab(sender) {
   return reading && sender.tab && sender.tab.id === reading.tabId && (sender.frameId ?? 0) === reading.frameId;
 }
 
-api.tabs.onRemoved.addListener((tabId) => {
+api.tabs.onRemoved.addListener(async (tabId) => {
+  await settingsLoaded;
   if (reading && reading.tabId === tabId) {
     control("stop");
     reading = null;
@@ -311,6 +344,7 @@ api.contextMenus.onClicked.addListener((info, tab) => {
 });
 
 api.commands.onCommand.addListener(async (command) => {
+  await settingsLoaded;
   if (command === "toggle-pause") {
     control("toggle");
   } else if (command === "read-selection") {

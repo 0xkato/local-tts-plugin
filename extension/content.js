@@ -745,8 +745,13 @@
     else if (message.type === "ended" && current && message.readingId === current.id) endReading();
     else if (message.type === "detached" && current && message.readingId === current.id) {
       current.detached = true;
-    } else if (message.type === "restart" && current && current.detached && message.readingId === current.id) {
+    } else if (message.type === "restart" && current?.state === "paused" && message.readingId === current.id) {
       read(null, current.index, current.doc);
+    }
+    else if (message.type === "reading-ping" && current && message.readingId === current.id) {
+      // An incoming extension event keeps Firefox's audio background page
+      // alive while a long sentence is playing or being generated.
+      api.runtime.sendMessage({ type: "reading-alive" }).catch(() => {});
     }
     else if (message.type === "read-selection") {
       const range = selectedRange() || selectionRange;
