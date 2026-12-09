@@ -31,7 +31,8 @@ class PageHandler(http.server.SimpleHTTPRequestHandler):
 def open_browser(name, archive, tmp):
     args = ["--browser", name, "--avoid-stats"]
     if name != "edge":
-        args.append("--force-browser-download")
+        # The browser downloaded here can be newer than a driver the runner has
+        args += ["--force-browser-download", "--skip-driver-in-path"]
     paths = SeleniumManager().binary_paths(args)
     if name == "firefox":
         options = webdriver.FirefoxOptions()

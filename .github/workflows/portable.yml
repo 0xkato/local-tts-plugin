@@ -58,7 +58,7 @@ jobs:
           path: dist
       - run: python tests/check_portable_browser.py chrome dist/local-tts-0.3.0-chromium.zip
       - name: Set up a playback endpoint for Windows Firefox
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
         run: ./tests/ci/windows-audio.ps1
       - if: ${{ !cancelled() && steps.archives.outcome == 'success' }}
