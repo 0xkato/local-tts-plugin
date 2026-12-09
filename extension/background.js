@@ -337,10 +337,16 @@ function createMenu() {
 api.runtime.onInstalled.addListener(createMenu);
 api.runtime.onStartup.addListener(createMenu);
 
-api.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId === "read-selection" && tab) {
-    api.tabs.sendMessage(tab.id, { type: "read-selection" }, { frameId: info.frameId ?? 0 }).catch(() => {});
-  }
+// The page reads its own selection so it can highlight along. Where no page
+// script runs (a PDF, the browser's own pages, a text field), the menu still
+// hands over the selected text: read that, with the toolbar panel and the
+// pause shortcut as the controls.
+api.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId !== "read-selection" || !tab) return;
+  const frameId = info.frameId ?? 0;
+  const reply = await api.tabs.sendMessage(tab.id, { type: "read-selection" }, { frameId }).catch(() => null);
+  if (reply?.started || !info.selectionText?.trim()) return;
+  startReading({ text: info.selectionText, startIndex: 0 }, { tab, frameId }).catch(() => {});
 });
 
 api.commands.onCommand.addListener(async (command) => {

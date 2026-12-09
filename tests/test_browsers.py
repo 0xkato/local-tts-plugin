@@ -363,7 +363,7 @@ const api = globalThis.browser ?? globalThis.chrome;
 api.tabs.query({}).then((tabs) => {
   const tab = tabs.find((t) => (t.url || "").includes(arguments[0]));
   return api.tabs.sendMessage(tab.id, { type: "read-selection" });
-}).then(() => done(true), (e) => done(String(e)));
+}).then((reply) => done(reply ?? null), (e) => done(String(e)));
 """
 
 
@@ -377,9 +377,10 @@ def test_the_play_button_can_be_switched_off_from_the_toolbar_panel(browser, sit
         select_story(browser)
         time.sleep(0.5)
         assert not shadow(browser, ".bubble.shown")
-        # What the menu item and the shortcut send to the page
+        # What the menu item and the shortcut send to the page. The page says it
+        # started, or the menu would read the selected text a second time.
         sent = in_panel(browser, lambda: browser.execute_async_script(READ_SELECTION, "no-button"))
-        assert sent is True, sent
+        assert sent == {"started": True}, sent
         result = browser.execute_async_script(WATCH, ["finished", "error"])
         assert result["state"] == "finished", result
         assert result["seen"] == EXPECTED
