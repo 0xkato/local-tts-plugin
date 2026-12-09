@@ -196,7 +196,8 @@ function handle(message) {
     case "prev":
       if (!sentences.length) return;
       index = Math.max(0, Math.min(sentences.length - 1, index + (message.type === "next" ? 1 : -1)));
-      clips.clear();
+      // The sentence after the current one is usually prepared already.
+      for (const key of clips.keys()) if (key !== index) clips.delete(key);
       if (live) return start();
       if (mode === "paused") showSentence(true);
       return;
