@@ -26,7 +26,7 @@ and select the ZIP. Firefox removes temporary installations on restart. A
 permanent installation of this edition requires a Mozilla-signed release.
 
 These are prerelease downloads. Chrome and Firefox are covered by the browser
-tests. Edge and Brave use the Chromium package. Each package includes the
+tests, along with Edge on Windows. Brave uses the Chromium package. Each package includes the
 model and runs without Python, a separate helper, an account, or an API key.
 Remove it from your browser's extensions page to uninstall.
 

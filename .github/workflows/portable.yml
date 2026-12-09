@@ -56,3 +56,5 @@ jobs:
           path: dist
       - run: python tests/check_portable_browser.py chrome dist/local-tts-0.3.0-chromium.zip
       - run: python tests/check_portable_browser.py firefox dist/local-tts-0.3.0-firefox.zip
+      - if: runner.os == 'Windows'
+        run: python tests/check_portable_browser.py edge dist/local-tts-0.3.0-chromium.zip

@@ -26,7 +26,10 @@ class PageHandler(http.server.SimpleHTTPRequestHandler):
 
 
 def open_browser(name, archive, tmp):
-    paths = SeleniumManager().binary_paths(["--browser", name, "--force-browser-download", "--avoid-stats"])
+    args = ["--browser", name, "--avoid-stats"]
+    if name != "edge":
+        args.append("--force-browser-download")
+    paths = SeleniumManager().binary_paths(args)
     if name == "firefox":
         options = webdriver.FirefoxOptions()
         options.binary_location = paths["browser_path"]
@@ -47,13 +50,15 @@ def open_browser(name, archive, tmp):
     extension = tmp / "extension"
     with zipfile.ZipFile(archive) as package:
         package.extractall(extension)
-    options = webdriver.ChromeOptions()
+    options = webdriver.EdgeOptions() if name == "edge" else webdriver.ChromeOptions()
     options.binary_location = paths["browser_path"]
     for flag in ("--headless=new", "--mute-audio", "--no-first-run",
                  f"--user-data-dir={tmp / 'profile'}", f"--load-extension={extension}",
                  "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=localhost;127.0.0.1"):
         options.add_argument(flag)
     options.add_experimental_option("excludeSwitches", ["disable-extensions"])
+    if name == "edge":
+        return webdriver.Edge(options=options, service=webdriver.EdgeService(paths["driver_path"]))
     return webdriver.Chrome(options=options, service=webdriver.ChromeService(paths["driver_path"]))
 
 
@@ -128,7 +133,7 @@ def smoke(name, archive):
             state("playing")
             element(".next").click()
             wait.until(lambda _: "Sentence 2 of 6" in element(".sub").text)
-            element(".plus").click()
+            element('button[aria-label="Faster"]').click()
             wait.until(lambda _: "1.6" in element(".value").text)
             element(".close").click()
             time.sleep(1)
@@ -143,7 +148,7 @@ def smoke(name, archive):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("browser", choices=("chrome", "firefox"))
+    parser.add_argument("browser", choices=("chrome", "edge", "firefox"))
     parser.add_argument("archive", type=Path)
     args = parser.parse_args()
     smoke(args.browser, args.archive)
