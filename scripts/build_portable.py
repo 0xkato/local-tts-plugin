@@ -16,6 +16,11 @@ from local_tts_plugin.register import CHROME_KEY
 PORTABLE = ROOT / "portable"
 CACHE = ROOT / "build" / "portable-assets"
 DIST = ROOT / "dist"
+# Mozilla's add-on validator will not parse a page, script or JSON file of
+# 5 MiB or more, and AMO will not sign an add-on that contains one.
+PARSED = {".html", ".htm", ".js", ".jsm", ".mjs", ".json", ".properties", ".ftl", ".dtd"}
+PARSE_LIMIT = 5 * 1024 * 1024
+PARTS = "local-tts:parts"  # joined again by portable/misaki-data.mjs
 
 
 def sha256(path):
@@ -43,12 +48,57 @@ def verified_asset(url, dest, digest):
         tmp.unlink(missing_ok=True)
 
 
+def merge_parts(parts):
+    whole = {}
+    for part in parts:
+        for key, value in part.items():
+            if isinstance(value, dict) and isinstance(whole.get(key), dict):
+                whole[key].update(value)
+            else:
+                whole[key] = value
+    return whole
+
+
+def split_json(data, part_size):
+    """Cut a JSON object into objects of about part_size bytes, splitting large members."""
+    parts, size = [{}], 0
+    for key, value in data.items():
+        members = value.items() if isinstance(value, dict) and value else [(None, value)]
+        for name, item in members:
+            cost = len(json.dumps([key if name is None else name, item], ensure_ascii=False).encode())
+            if size and size + cost > part_size:
+                parts.append({})
+                size = 0
+            if name is None:
+                parts[-1][key] = item
+            else:
+                parts[-1].setdefault(key, {})[name] = item
+            size += cost
+    return parts
+
+
+def copy_misaki_data(source, target, part_size=4_000_000):
+    target.mkdir(parents=True)
+    for path in sorted(source.iterdir()):
+        if path.suffix != ".json" or path.stat().st_size <= part_size:
+            shutil.copy(path, target / path.name)
+            continue
+        data = json.loads(path.read_text(encoding="utf-8"))
+        texts = [json.dumps(part, ensure_ascii=False, separators=(",", ":")) for part in split_json(data, part_size)]
+        if merge_parts(json.loads(text) for text in texts) != data:
+            raise SystemExit(f"Splitting {path.name} changed its contents")
+        names = [f"{path.stem}.{number}.json" for number in range(1, len(texts) + 1)]
+        for name, text in zip(names, texts):
+            (target / name).write_text(text, encoding="utf-8")
+        (target / path.name).write_text(json.dumps({PARTS: names}) + "\n", encoding="utf-8")
+
+
 def populate(root):
     shutil.copytree(ROOT / "extension", root, dirs_exist_ok=True)
     target = root / "portable"
     target.mkdir()
     for name in ("transport.js", "audio.html", "audio.mjs", "offscreen.mjs", "firefox-transport.mjs",
-                 "synth.mjs", "text.mjs", "voices.mjs"):
+                 "synth.mjs", "text.mjs", "voices.mjs", "speech.mjs", "misaki-data.mjs"):
         shutil.copy(PORTABLE / name, target / name)
 
     lock = json.loads((PORTABLE / "model-assets.json").read_text())
@@ -72,7 +122,7 @@ def populate(root):
     (g2p / "src").mkdir(parents=True)
     for name in ("index", "bart", "g2p", "lexicon", "normalize", "num2words-en", "tagger", "tokenizer"):
         shutil.copy(misaki / "src" / (name + ".js"), g2p / "src")
-    shutil.copytree(misaki / "data", g2p / "data")
+    copy_misaki_data(misaki / "data", g2p / "data")
     notices = root / "licenses"
     notices.mkdir()
     shutil.copy(ROOT / "LICENSE", notices / "Local-TTS-MIT.txt")
@@ -86,6 +136,13 @@ def populate(root):
         ("ThirdPartyNotices.txt", "e9e90971a8e75a9a8ac0c6412e29c1202d079998389915aa485f46c816c3b4cc"),
     ):
         shutil.copy(verified_asset(ort + name, CACHE / "onnxruntime" / name, digest), notices / ("onnxruntime-" + name))
+
+
+def check_sizes(root):
+    large = sorted(path.relative_to(root).as_posix() for path in root.rglob("*")
+                   if path.suffix in PARSED and path.stat().st_size >= PARSE_LIMIT)
+    if large:
+        raise SystemExit("Too large for Firefox's add-on validator: " + ", ".join(large))
 
 
 def archive(root, browser, version):
@@ -130,5 +187,6 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as work:
         root = Path(work)
         populate(root)
+        check_sizes(root)
         for browser in ("chromium", "firefox"):
             archive(root, browser, version)

@@ -1,21 +1,25 @@
 import * as ort from "./vendor/ort/ort.wasm.min.mjs";
-import { fromUrl } from "./vendor/misaki/src/index.js";
+import { createEnglishG2P } from "./vendor/misaki/src/index.js";
+import { misakiData } from "./misaki-data.mjs";
+import { speakable } from "./speech.mjs";
 import { tokenChunks } from "./text.mjs";
 import { voices } from "./voices.mjs";
 
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.proxy = false;
 ort.env.wasm.wasmPaths = new URL("./vendor/ort/", import.meta.url).href;
-const accent = fromUrl(new URL("./vendor/misaki/data/", import.meta.url));
 const styles = new Map();
 let model;
 let vocabulary;
 
-async function asset(path) {
-  const response = await fetch(new URL("./model/" + path, import.meta.url));
+async function packaged(path) {
+  const response = await fetch(new URL(path, import.meta.url));
   if (!response.ok) throw new Error("Missing packaged Kokoro file: " + path);
   return response;
 }
+
+const asset = path => packaged("./model/" + path);
+const accent = createEnglishG2P(misakiData(name => packaged("./vendor/misaki/data/" + name).then(r => r.arrayBuffer())));
 
 async function prepare(voice) {
   if (!Object.hasOwn(voices, voice)) throw new Error("Unknown Kokoro voice");
@@ -31,7 +35,7 @@ async function prepare(voice) {
 async function generate({ text, voice, speed }) {
   const [session, vocab, styles, phonemize] = await prepare(voice);
   const parts = [];
-  for (const tokens of tokenChunks(phonemize(text), vocab)) {
+  for (const tokens of tokenChunks(phonemize(speakable(text)), vocab)) {
     const ids = BigInt64Array.from([0, ...tokens, 0], BigInt);
     const offset = tokens.length * 256;
     const inputs = {

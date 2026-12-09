@@ -78,23 +78,28 @@ def measure_voice_samples(driver, browser, manifest):
     measured = driver.execute_async_script("""
         const done = arguments[0];
         const worker = new Worker("portable/synth.mjs", {type:"module"});
-        const voices = ["af_heart", "bf_emma"];
-        const result = {};
-        function finish(value) { worker.terminate(); done(value); }
-        function read() {
-          worker.postMessage({id:1, type:"synth", text:"The reader works offline.", voice:voices[0], speed:1.5});
-        }
-        worker.onerror = event => finish({error:event.message});
-        worker.onmessage = ({data}) => {
-          if (data.error) return finish({error:data.error});
-          const pcm = data.samples;
-          let sum = 0;
-          for (const sample of pcm) sum += sample * sample;
-          result[voices.shift()] = {samples:pcm.length, rms:Math.sqrt(sum / pcm.length)};
-          if (voices.length) read(); else finish(result);
-        };
-        read();
+        let id = 0, waiting;
+        worker.onerror = event => waiting?.reject(new Error(event.message));
+        worker.onmessage = ({data}) => data.error ? waiting.reject(new Error(data.error)) : waiting.resolve(data.samples);
+        const say = (text, voice) => new Promise((resolve, reject) => {
+          waiting = {resolve, reject};
+          worker.postMessage({id:++id, type:"synth", text, voice, speed:1.5});
+        });
+        (async () => {
+          const result = {};
+          for (const voice of ["af_heart", "bf_emma"]) {
+            const pcm = await say("The reader works offline.", voice);
+            let sum = 0;
+            for (const sample of pcm) sum += sample * sample;
+            result[voice] = {samples:pcm.length, rms:Math.sqrt(sum / pcm.length)};
+          }
+          // Kokoro's front end used to drop numbers glued to symbols.
+          const [ten, twenty] = [await say("It was 10°C.", "af_heart"), await say("It was 20°C.", "af_heart")];
+          result.numbersHeard = ten.length !== twenty.length || ten.some((sample, i) => sample !== twenty[i]);
+          return result;
+        })().then(done, error => done({error:String(error.message || error)})).finally(() => worker.terminate());
     """)
+    assert measured.pop("numbersHeard", None) is True, ("10°C and 20°C sounded the same", measured)
     assert set(measured) == {"af_heart", "bf_emma"}, measured
     for stats in measured.values():
         assert stats["samples"] > 2400 and 0.0001 < stats["rms"] < 1, stats
