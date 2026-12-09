@@ -1,6 +1,8 @@
 """Exercise the actual release archive with a clean browser and blocked remote HTTP."""
 import argparse
+import base64
 import functools
+import hashlib
 import http.server
 import json
 from pathlib import Path
@@ -14,6 +16,7 @@ from selenium.webdriver.common.selenium_manager import SeleniumManager
 from selenium.webdriver.support.ui import WebDriverWait
 
 PAGES = Path(__file__).parent / "pages"
+FIREFOX_UUID = "5b6f0d1e-8c1a-4e8f-9a51-6c0d2f3a7b10"
 
 
 class PageHandler(http.server.SimpleHTTPRequestHandler):
@@ -34,12 +37,14 @@ def open_browser(name, archive, tmp):
         options = webdriver.FirefoxOptions()
         options.binary_location = paths["browser_path"]
         options.add_argument("-headless")
+        options.set_preference("extensions.webextensions.uuids", json.dumps({"local-tts@local-tts-plugin": FIREFOX_UUID}))
         options.set_preference("network.proxy.type", 1)
         for scheme in ("http", "ssl"):
             options.set_preference("network.proxy." + scheme, "127.0.0.1")
             options.set_preference("network.proxy." + scheme + "_port", 9)
         options.set_preference("network.proxy.no_proxies_on", "127.0.0.1,localhost")
-        driver = webdriver.Firefox(options=options, service=webdriver.FirefoxService(paths["driver_path"]))
+        service = webdriver.FirefoxService(paths["driver_path"], service_args=["--allow-system-access"])
+        driver = webdriver.Firefox(options=options, service=service)
         try:
             driver.install_addon(str(archive.resolve()), temporary=True)
         except Exception:
@@ -60,6 +65,40 @@ def open_browser(name, archive, tmp):
     if name == "edge":
         return webdriver.Edge(options=options, service=webdriver.EdgeService(paths["driver_path"]))
     return webdriver.Chrome(options=options, service=webdriver.ChromeService(paths["driver_path"]))
+
+
+def measure_voice_samples(driver, browser, manifest):
+    if browser == "firefox":
+        origin = "moz-extension://" + FIREFOX_UUID
+    else:
+        digest = hashlib.sha256(base64.b64decode(manifest["key"])).hexdigest()[:32]
+        origin = "chrome-extension://" + "".join(chr(97 + int(c, 16)) for c in digest)
+    driver.get(origin + "/popup.html")
+    driver.set_script_timeout(120)
+    measured = driver.execute_async_script("""
+        const done = arguments[0];
+        const worker = new Worker("portable/synth.mjs", {type:"module"});
+        const voices = ["af_heart", "bf_emma"];
+        const result = {};
+        function finish(value) { worker.terminate(); done(value); }
+        function read() {
+          worker.postMessage({id:1, type:"synth", text:"The reader works offline.", voice:voices[0], speed:1.5});
+        }
+        worker.onerror = event => finish({error:event.message});
+        worker.onmessage = ({data}) => {
+          if (data.error) return finish({error:data.error});
+          const pcm = data.samples;
+          let sum = 0;
+          for (const sample of pcm) sum += sample * sample;
+          result[voices.shift()] = {samples:pcm.length, rms:Math.sqrt(sum / pcm.length)};
+          if (voices.length) read(); else finish(result);
+        };
+        read();
+    """)
+    assert set(measured) == {"af_heart", "bf_emma"}, measured
+    for stats in measured.values():
+        assert stats["samples"] > 2400 and 0.0001 < stats["rms"] < 1, stats
+    return measured
 
 
 def smoke(name, archive):
@@ -91,7 +130,8 @@ def smoke(name, archive):
                 return element(".bubble.shown")
             bubble = wait.until(offer)
             driver.execute_script(f"""
-              window.observed = {{ seen: [], peak: 0, states: [] }};
+              window.observed = {{ seen: [], peak: 0, states: [],
+                reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches }};
               window.scan = () => {{
                 const root = {shadow};
                 const state = root.querySelector('.bar').dataset.state;
@@ -126,7 +166,6 @@ def smoke(name, archive):
                 "Its authors called it a turning point 😀.", "Nobody expected that.",
                 "First finding in the list", "Second finding",
             ], result
-            assert result["peak"] > 30, result
             assert "Heart" in element(".title").text
 
             wait.until(offer).click()
@@ -139,8 +178,11 @@ def smoke(name, archive):
             time.sleep(1)
             assert not element(".bar.shown"), "a cancelled reading reopened"
             assert not driver.execute_script("return CSS.highlights.has('local-tts-sentence')")
+            samples = measure_voice_samples(driver, name, manifest)
+            if not result["reducedMotion"]:
+                assert result["peak"] > 30, (result, samples)
             print(f"{name} {driver.capabilities['browserVersion']}: six highlighted sentences, "
-                  f"pause/resume, skip, speed, stop, non-silent Kokoro Heart (meter {result['peak']}%), offline", flush=True)
+                  f"pause/resume, skip, speed, stop, offline; reduced motion {result['reducedMotion']}; PCM {samples}", flush=True)
         finally:
             driver.quit()
             site.shutdown()
