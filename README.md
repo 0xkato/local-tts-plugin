@@ -49,7 +49,7 @@ and select the ZIP. Allow access to the site if Firefox asks.
 | Action | How |
 |---|---|
 | Start reading | Highlight text and click **▶**, or right-click and choose *Read aloud*. The shortcut is **Alt+Shift+Y** on Windows and Linux and **Option+Shift+R** on macOS. |
-| Pause or resume | Click the middle button, or press **Alt+Shift+P** on Windows and Linux or **Option+Shift+P** on macOS. |
+| Pause or resume | Click the middle button, or press **Alt+Shift+K** on Windows and Linux or **Option+Shift+P** on macOS. |
 | Skip a sentence | Use ⏮ or ⏭ on the control bar. |
 | Change speed | Use − or + on the bar, or the slider in the toolbar panel. |
 | Follow along | Click the target button on the bar, or use the switch in the toolbar panel. |

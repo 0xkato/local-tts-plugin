@@ -39,7 +39,7 @@
       "description": "Read the selected text aloud"
     },
     "toggle-pause": {
-      "suggested_key": { "default": "Alt+Shift+P" },
+      "suggested_key": { "default": "Alt+Shift+K", "mac": "Alt+Shift+P" },
       "description": "Pause or resume reading"
     }
   },

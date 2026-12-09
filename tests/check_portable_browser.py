@@ -109,8 +109,9 @@ def measure_voice_samples(driver, browser, manifest):
 
 def shortcuts(driver):
     """The keys the browser set for the extension's commands. A browser leaves
-    a suggested key unset when one of its own features has it, as Chrome's
-    Reading mode has Alt+Shift+R outside the Mac. Run on an extension page."""
+    a suggested key unset when one of its own features has it: outside the
+    Mac, Chrome gives Alt+Shift+R to Reading mode and Alt+Shift+P to new tab
+    groups. Run on an extension page."""
     keys = driver.execute_async_script("""
         const done = arguments[0];
         (globalThis.browser ?? chrome).commands.getAll().then(
