@@ -239,6 +239,34 @@ def test_stop_closes_the_bar(browser, site):
     assert not browser.execute_script("return CSS.highlights.has('local-tts-sentence')")
 
 
+FOCUSED = """
+const active = document.activeElement;
+return active && active.tagName === "LOCAL-TTS-UI" ? active.shadowRoot.activeElement?.getAttribute("aria-label") : null;
+"""
+
+
+def test_hidden_controls_are_out_of_the_keyboard_order(browser, site):
+    """Once the bar closes, Tab must not stop on its eight invisible buttons."""
+    from selenium.webdriver.common.action_chains import ActionChains
+    from selenium.webdriver.common.keys import Keys
+
+    def tab_through():
+        browser.execute_script("document.activeElement && document.activeElement.blur()")
+        landed = []
+        for _ in range(12):
+            ActionChains(browser).send_keys(Keys.TAB).perform()
+            landed.append(browser.execute_script(FOCUSED))
+        return landed
+
+    open_page(browser, f"{site}/article.html?keyboard").click()
+    wait_for(lambda: shadow(browser, '.bar.shown[data-state="playing"]'))
+    assert "Stop reading" in tab_through()   # shown, the bar is reachable
+    shadow(browser, ".close").click()
+    wait_for(lambda: not shadow(browser, ".bar.shown"))
+    landed = tab_through()
+    assert not any(landed), landed
+
+
 def test_it_works_and_looks_right_under_a_strict_csp(browser, site):
     bubble = open_page(browser, f"{site}/csp.html")
     rect = browser.execute_script("return arguments[0].getBoundingClientRect().toJSON()", bubble)
