@@ -10,7 +10,7 @@ on:
       - 'package*.json'
       - 'tests/check_portable_browser.py'
       - 'tests/ci/windows-audio.ps1'
-      - 'tests/portable.test.mjs'
+      - 'tests/*.test.mjs'
       - 'tests/pages/**'
       - '.github/workflows/portable.yml'
 
