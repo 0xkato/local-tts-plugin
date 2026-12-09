@@ -34,7 +34,7 @@ and select the ZIP. Allow access to the site if Firefox asks.
 - **Read any selection.** A play button appears next to text you highlight.
   You can also right-click and choose *Read aloud* or use a keyboard shortcut.
 - **Follow along.** The sentence being read is highlighted on the page, and the
-  page scrolls with it. Switch that off to look around while it reads.
+  page scrolls with it. Scroll away yourself and the page stays where you put it.
 - **A small control bar.** Pause, previous and next sentence, speed from 0.5×
   to 2×, and a level meter that moves with the voice.
 - **Voices you can choose.** The portable edition includes American and British
@@ -48,19 +48,19 @@ and select the ZIP. Allow access to the site if Firefox asks.
 
 | Action | How |
 |---|---|
-| Start reading | Highlight text and click **▶**, or right-click and choose *Read aloud*. The shortcut is **Alt+Shift+R** on Windows and **Option+Shift+R** on macOS. |
-| Pause or resume | Click the middle button, or press **Alt+Shift+P** on Windows or **Option+Shift+P** on macOS. |
+| Start reading | Highlight text and click **▶**, or right-click and choose *Read aloud*. The shortcut is **Alt+Shift+Y** on Windows and Linux and **Option+Shift+R** on macOS. |
+| Pause or resume | Click the middle button, or press **Alt+Shift+P** on Windows and Linux or **Option+Shift+P** on macOS. |
 | Skip a sentence | Use ⏮ or ⏭ on the control bar. |
 | Change speed | Use − or + on the bar, or the slider in the toolbar panel. |
 | Follow along | Click the target button on the bar, or use the switch in the toolbar panel. |
-| Find your place | Click the bar's title to jump to the current sentence. |
+| Find your place | Click the bar's title to jump back to the current sentence. |
 | Hide the play button | Turn off *Play button* in the toolbar panel. The shortcut and right-click menu still work. |
 | Change voice | Open the extension's toolbar panel and choose a voice. |
 
 Reading continues when you switch tabs and stops when you close the article.
-The first play takes a few seconds while the voice loads. You can change the
-shortcuts in your browser's extension settings or uninstall the portable edition
-from your browser's extensions page.
+The first play takes a few seconds while the voice loads. The toolbar panel shows
+the shortcuts your browser set; you can change them in its extension settings.
+You can uninstall the portable edition from your browser's extensions page.
 
 ## Native edition on macOS
 

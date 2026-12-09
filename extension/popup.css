@@ -93,6 +93,7 @@ button {
 }
 .notice button.secondary { color: var(--text); background: var(--card-2); border: 1px solid var(--line); }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.set-key { padding: 0; color: var(--accent); background: none; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Now reading */
 .now-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

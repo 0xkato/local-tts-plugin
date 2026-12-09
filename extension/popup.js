@@ -6,11 +6,35 @@ const api = globalThis.browser ?? globalThis.chrome;
 const $ = (id) => document.getElementById(id);
 const port = api.runtime.connect({ name: "popup" });
 let status = null;
-api.runtime.getPlatformInfo().then(({ os }) => {
-  if (os !== "mac") return;
-  for (const key of document.querySelectorAll(".alt-key")) key.textContent = "⌥";
-  for (const key of document.querySelectorAll(".shift-key")) key.textContent = "⇧";
+
+// The keys the browser set for each command, which need not be the ones the
+// manifest suggests: people change them, and a browser leaves a key unset
+// when one of its own features has it. Where there is none, offer to set one.
+const MAC_KEYS = { Alt: "⌥", Shift: "⇧", Ctrl: "⌘", Command: "⌘", MacCtrl: "⌃" };
+Promise.all([api.runtime.getPlatformInfo(), api.commands.getAll()]).then(([{ os }, commands]) => {
+  for (const item of document.querySelectorAll("footer [data-command]")) {
+    const shortcut = commands.find((command) => command.name === item.dataset.command)?.shortcut;
+    if (!shortcut) {
+      const set = Object.assign(document.createElement("button"),
+                                { type: "button", className: "set-key", textContent: "Set a shortcut" });
+      set.addEventListener("click", openShortcutSettings);
+      item.replaceChildren(set, ` to ${item.dataset.label}`);
+      continue;
+    }
+    // Chrome on a Mac writes "⌥⇧R", everything else "Alt+Shift+R"
+    const keys = shortcut.includes("+")
+      ? shortcut.split("+").map((key) => (os === "mac" && MAC_KEYS[key]) || key)
+      : shortcut.match(/[⌃⌥⇧⌘]|[^⌃⌥⇧⌘]+/gu);
+    item.replaceChildren(...keys.map((key) => Object.assign(document.createElement("kbd"), { textContent: key })),
+                         ` ${item.dataset.label}`);
+  }
 });
+
+function openShortcutSettings() {
+  // Firefox has a page of its own for them; Chromium browsers list every extension's
+  if (api.commands.openShortcutSettings) api.commands.openShortcutSettings();
+  else api.tabs.create({ url: "chrome://extensions/shortcuts" });
+}
 
 port.onMessage.addListener((message) => {
   if (message.type === "status") {
