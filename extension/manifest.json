@@ -35,7 +35,7 @@
   },
   "commands": {
     "read-selection": {
-      "suggested_key": { "default": "Alt+Shift+R" },
+      "suggested_key": { "default": "Alt+Shift+Y", "mac": "Alt+Shift+R" },
       "description": "Read the selected text aloud"
     },
     "toggle-pause": {
