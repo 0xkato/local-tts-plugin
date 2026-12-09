@@ -739,7 +739,7 @@
     api.runtime.sendMessage({ type: "control", action }).catch(() => {});
   }
 
-  api.runtime.onMessage.addListener((message) => {
+  api.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message) return;
     if (message.type === "host") onHost(message.message);
     else if (message.type === "ended" && current && message.readingId === current.id) endReading();
@@ -754,9 +754,11 @@
       api.runtime.sendMessage({ type: "reading-alive" }).catch(() => {});
     }
     else if (message.type === "read-selection") {
+      // Not started (a selection inside a text field): the menu reads the selected text instead
       const range = selectedRange() || selectionRange;
       hideBubble();
       if (range) read(range);
+      sendResponse({ started: Boolean(range) });
     }
   });
 
