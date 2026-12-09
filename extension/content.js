@@ -375,6 +375,7 @@
     ]);
     bar.setAttribute("role", "toolbar");
     bar.setAttribute("aria-label", "Local TTS");
+    bubble.inert = bar.inert = true; // hidden until show()
     shadow.append(bubble, bar);
 
     const mount = () => {
@@ -386,6 +387,13 @@
     return { root, shadow, bubble, bar, bars: [...viz.children], meta, title, sub, prev, main, next, minus, value, plus,
              follow: followButton, close, fill, mount };
   })();
+
+  // Hidden controls fade out but stay in the page, so they also leave the
+  // keyboard order and what screen readers announce.
+  function show(element, on) {
+    element.classList.toggle("shown", on);
+    element.inert = !on;
+  }
 
   function setMain(kind) {
     const labels = { pause: "Pause", play: "Resume", replay: "Read again", retry: "Try again" };
@@ -467,7 +475,7 @@
     const rects = [...selectionRange.getClientRects()];
     const rect = rects.reverse().find((r) => (r.width || r.height) && r.bottom > 0 && r.top < innerHeight);
     if (!rect) {
-      ui.bubble.classList.remove("shown");
+      show(ui.bubble, false);
       return;
     }
     const size = 34;
@@ -477,12 +485,12 @@
     if (y + size > innerHeight - 8) y = rect.top - size - 6;
     ui.bubble.style.left = `${Math.round(x)}px`;
     ui.bubble.style.top = `${Math.round(Math.max(8, y))}px`;
-    ui.bubble.classList.add("shown");
+    show(ui.bubble, true);
   }
 
   function hideBubble() {
     selectionRange = null;
-    ui.bubble.classList.remove("shown");
+    show(ui.bubble, false);
   }
 
   function offerSelection() {
@@ -551,7 +559,7 @@
     ui.mount();
     ui.title.textContent = "Local TTS";
     render({ state: "loading", message: capped ? "Long selection: reading the first 300,000 characters" : "Starting…" });
-    ui.bar.classList.add("shown");
+    show(ui.bar, true);
     const mine = current;
     let reply;
     try {
@@ -609,7 +617,7 @@
     const done = () => {
       stopMeter();
       highlight(null);
-      ui.bar.classList.remove("shown");
+      show(ui.bar, false);
       current = null;
     };
     if (delay) hideTimer = setTimeout(done, delay);
