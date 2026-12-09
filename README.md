@@ -1,43 +1,38 @@
 # Local TTS for your browser
 
-Highlight text on any page, press play, and hear it read aloud by natural
-neural voices that run entirely on your own computer.
-
-![Local TTS reading an article: the sentence being read is highlighted, with the control bar in the corner](.github/screenshot.png)
+Highlight a passage on a web page and click **▶** to hear it read aloud.
+The free extension includes eight English Kokoro voices and works offline from
+the first reading. You can use it without an account, API key or separate app.
 
 ## Download for Windows or macOS
 
-The free **portable edition** includes Kokoro Heart and seven more English voices.
-The same browser download works on Windows and macOS. Speech is generated on
-your computer, including the first time you use it.
+**[Download for Chrome, Edge or Brave (82 MB ZIP)](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.0-beta.1/local-tts-0.3.0-chromium.zip)** · [Firefox preview](#firefox-preview)
 
-1. Download the [Chromium ZIP for Windows and Mac](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.0-beta.1/local-tts-0.3.0-chromium.zip).
-   On Windows, right-click it and choose **Extract All**. On a Mac, double-click
-   the ZIP. Keep the extracted folder somewhere permanent.
+1. Extract the ZIP. On Windows, right-click it and choose **Extract All**.
+   On a Mac, double-click it. Keep the extracted folder somewhere permanent.
 2. Open `chrome://extensions` in Chrome, `edge://extensions` in Edge, or
    `brave://extensions` in Brave. Enable **Developer mode**, choose **Load
    unpacked**, and select the folder containing `manifest.json`.
 3. Open or refresh an article. Highlight a paragraph and click **▶**.
    The toolbar panel lets you pick a different voice.
 
-**Firefox 140+ preview.** Download the [Firefox ZIP](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.0-beta.1/local-tts-0.3.0-firefox.zip).
+This is version 0.3.0 beta 1. Chrome and Firefox passed offline playback tests
+on Windows and macOS. Edge passed on Windows. Brave uses the same ZIP as Chrome.
+[Release notes and checksums](https://github.com/0xkato/local-tts-plugin/releases/tag/v0.3.0-beta.1)
+
+### Firefox preview
+
+Firefox 140 or newer can load this beta until you restart the browser. Download
+the [Firefox ZIP](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.0-beta.1/local-tts-0.3.0-firefox.zip).
 Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**
-and select the ZIP. Firefox removes temporary installations on restart. A
-permanent installation of this edition requires a Mozilla-signed release.
-
-These are prerelease downloads. Chrome and Firefox are covered by the browser
-tests, along with Edge on Windows. Brave uses the Chromium package. Each package includes the
-model and runs without Python, a separate helper, an account, or an API key.
-Remove it from your browser's extensions page to uninstall.
-
-The [desktop application](https://github.com/0xkato/local-tts) and the
-optional native edition below also support Phonon and Ming.
+and select the ZIP. Allow access to the site if Firefox asks.
 
 ## Features
 
+![Local TTS highlights the current sentence in an article, with playback controls in the corner](.github/screenshot.png)
+
 - **Read any selection.** A play button appears next to text you highlight.
-  Right-click → *Read aloud* and <kbd>⌥ Option</kbd> <kbd>⇧ Shift</kbd> <kbd>R</kbd> work too, so
-  the button can be switched off when it gets in the way.
+  You can also right-click and choose *Read aloud* or use a keyboard shortcut.
 - **Follow along.** The sentence being read is highlighted on the page, and the
   page scrolls with it. Switch that off to look around while it reads.
 - **A small control bar.** Pause, previous and next sentence, speed from 0.5×
@@ -49,9 +44,28 @@ optional native edition below also support Phonon and Ming.
 - **Light.** The voice model loads when you press play and is unloaded after
   five minutes of quiet.
 
+## Using it
+
+| Action | How |
+|---|---|
+| Start reading | Highlight text and click **▶**, or right-click and choose *Read aloud*. The shortcut is **Alt+Shift+R** on Windows and **Option+Shift+R** on macOS. |
+| Pause or resume | Click the middle button, or press **Alt+Shift+P** on Windows or **Option+Shift+P** on macOS. |
+| Skip a sentence | Use ⏮ or ⏭ on the control bar. |
+| Change speed | Use − or + on the bar, or the slider in the toolbar panel. |
+| Follow along | Click the target button on the bar, or use the switch in the toolbar panel. |
+| Find your place | Click the bar's title to jump to the current sentence. |
+| Hide the play button | Turn off *Play button* in the toolbar panel. The shortcut and right-click menu still work. |
+| Change voice | Open the extension's toolbar panel and choose a voice. |
+
+Reading continues when you switch tabs and stops when you close the article.
+The first play takes a few seconds while the voice loads. You can change the
+shortcuts in your browser's extension settings or uninstall the portable edition
+from your browser's extensions page.
+
 ## Native edition on macOS
 
-Choose this edition if you want to use Phonon or Ming as well as Kokoro.
+This edition and the [desktop application](https://github.com/0xkato/local-tts)
+also support Phonon and Ming.
 
 ### Requirements for the native edition
 
@@ -96,23 +110,6 @@ cloned folder is not needed afterwards.
   turn on **Developer mode**, click **Load unpacked** and pick
   `~/.local/share/local-tts-plugin/extension`.
 
-## Using it
-
-| | |
-|---|---|
-| Start reading | Highlight text, then press the ▶ button beside it — or right-click → *Read aloud*, or <kbd>⌥</kbd><kbd>⇧</kbd><kbd>R</kbd> |
-| Pause / resume | The bar's middle button, or <kbd>⌥</kbd><kbd>⇧</kbd><kbd>P</kbd> from anywhere |
-| Skip a sentence | ⏮ ⏭ on the bar |
-| Speed | − / + on the bar, or the slider in the toolbar panel |
-| Follow along | The target button on the bar, or the switch in the toolbar panel |
-| Find your place | Click the bar's title to jump to the sentence being read |
-| Hide the play button | The *Play button* switch in the toolbar panel; right-click → *Read aloud* and <kbd>⌥</kbd><kbd>⇧</kbd><kbd>R</kbd> still work |
-| Voice | The toolbar button: pick an engine and a voice |
-
-Reading carries on when you switch tabs, and stops when you close the page.
-The first play takes a few seconds while the voice loads. Shortcuts can be
-changed in your browser's settings for extension shortcuts.
-
 ## How it works
 
 In the portable edition, the extension splits a selection into sentences and
@@ -140,12 +137,12 @@ memory, and the next play starts it again.
 ## Privacy
 
 The extension asks to "access your data for all websites" so that the play
-button can appear wherever you select text. It reads a page only when you
-press play, and then only the text you selected, which goes to the helper on
-your computer and nowhere else. Nothing is sent over the network, and nothing
-is collected. Your voice and speed choices are kept in the browser's storage
-for the extension. During a pause the portable edition keeps the tab and
-sentence position in temporary session storage so it can resume.
+button can appear wherever you select text. When you press play, the portable
+edition reads the selection inside your browser. The native edition passes it
+to the helper on your computer. Neither edition sends your text over the
+internet or collects usage data. The browser stores your voice and speed
+choices. During a pause the portable edition keeps the tab and sentence
+position in temporary session storage so it can resume.
 
 ## Troubleshooting the native edition
 
