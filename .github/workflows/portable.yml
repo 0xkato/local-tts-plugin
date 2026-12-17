@@ -67,7 +67,15 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=reader
           pactl set-default-sink reader
+      - name: Use Chrome's installed sandbox for Chrome for Testing on Ubuntu
+        if: runner.os == 'Linux'
+        run: |
+          test -x /opt/google/chrome/chrome-sandbox
+          echo "CHROME_DEVEL_SANDBOX=/opt/google/chrome/chrome-sandbox" >> "$GITHUB_ENV"
+          echo "CHROME_LOG_FILE=$RUNNER_TEMP/chrome.log" >> "$GITHUB_ENV"
       - run: python tests/check_portable_browser.py chrome dist/local-tts-0.3.1-chromium.zip --reader dist/Local-TTS.html
+      - if: failure() && runner.os == 'Linux'
+        run: tail -50 "$RUNNER_TEMP/chrome.log" || true
       - name: Set up a playback endpoint for Windows Firefox
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh

@@ -6,7 +6,7 @@ You only need one of them.
 
 **[Read on webpages · Edge or Chrome (82 MB ZIP)](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.1-beta.1/local-tts-0.3.1-chromium.zip)** · [Setup](#read-on-webpages) · [Firefox preview](#firefox-preview)
 
-**[Paste text · Offline reader (109 MB HTML)](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.1-beta.1/Local-TTS.html)** · [Open without installing](#offline-reader)
+**[Paste text · Offline reader (107 MB HTML)](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.1-beta.1/Local-TTS.html)** · [Open without installing](#offline-reader)
 
 ## Read on webpages
 
