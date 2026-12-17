@@ -67,15 +67,29 @@ jobs:
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink sink_name=reader
           pactl set-default-sink reader
-      - name: Use Chrome's installed sandbox for Chrome for Testing on Ubuntu
+      - name: Give the test browser its own Ubuntu sandbox profile
         if: runner.os == 'Linux'
         run: |
-          test -x /opt/google/chrome/chrome-sandbox
-          echo "CHROME_DEVEL_SANDBOX=/opt/google/chrome/chrome-sandbox" >> "$GITHUB_ENV"
-          echo "CHROME_LOG_FILE=$RUNNER_TEMP/chrome.log" >> "$GITHUB_ENV"
+          # Ubuntu's Chrome profile covers the system install only. Scope
+          # user namespace access to the exact Selenium binary on this VM.
+          chrome=$(python - <<'PY'
+          from selenium.webdriver.common.selenium_manager import SeleniumManager
+          args = ["--browser", "chrome", "--avoid-stats", "--force-browser-download", "--skip-driver-in-path"]
+          print(SeleniumManager().binary_paths(args)["browser_path"])
+          PY
+          )
+          test -x "$chrome"
+          if [[ $(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null) == 1 ]]; then
+            sudo apparmor_parser -r <<EOF
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile local-tts-chrome "$chrome" flags=(unconfined) {
+            userns,
+          }
+          EOF
+          fi
+          "$chrome" --headless --user-data-dir="$RUNNER_TEMP/check-chrome" --dump-dom about:blank
       - run: python tests/check_portable_browser.py chrome dist/local-tts-0.3.1-chromium.zip --reader dist/Local-TTS.html
-      - if: failure() && runner.os == 'Linux'
-        run: tail -50 "$RUNNER_TEMP/chrome.log" || true
       - name: Set up a playback endpoint for Windows Firefox
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
