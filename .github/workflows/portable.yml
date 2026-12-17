@@ -7,6 +7,7 @@ on:
       - 'portable/**'
       - 'extension/**'
       - 'scripts/build_portable.py'
+      - 'scripts/build_reader.mjs'
       - 'package*.json'
       - 'tests/check_portable_browser.py'
       - 'tests/ci/windows-audio.ps1'
@@ -34,7 +35,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: portable-browsers
-          path: dist/*.zip
+          path: |
+            dist/*.zip
+            dist/Local-TTS.html
           compression-level: 0
           if-no-files-found: error
   read-offline:
@@ -42,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -56,12 +59,20 @@ jobs:
         with:
           name: portable-browsers
           path: dist
-      - run: python tests/check_portable_browser.py chrome dist/local-tts-0.3.0-chromium.zip
+      - name: Set up a playback endpoint for Linux browsers
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=reader
+          pactl set-default-sink reader
+      - run: python tests/check_portable_browser.py chrome dist/local-tts-0.3.1-chromium.zip --reader dist/Local-TTS.html
       - name: Set up a playback endpoint for Windows Firefox
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
         run: ./tests/ci/windows-audio.ps1
       - if: ${{ !cancelled() && steps.archives.outcome == 'success' }}
-        run: python tests/check_portable_browser.py firefox dist/local-tts-0.3.0-firefox.zip
+        run: python tests/check_portable_browser.py firefox dist/local-tts-0.3.1-firefox.zip --reader dist/Local-TTS.html
       - if: ${{ !cancelled() && steps.archives.outcome == 'success' && runner.os == 'Windows' }}
-        run: python tests/check_portable_browser.py edge dist/local-tts-0.3.0-chromium.zip
+        run: python tests/check_portable_browser.py edge dist/local-tts-0.3.1-chromium.zip --reader dist/Local-TTS.html

@@ -4,25 +4,21 @@ import { misakiData } from "./misaki-data.mjs";
 import { speakable } from "./speech.mjs";
 import { tokenChunks } from "./text.mjs";
 import { voices } from "./voices.mjs";
+import { configure, packaged } from "./resources.mjs";
 
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.proxy = false;
-ort.env.wasm.wasmPaths = new URL("./vendor/ort/", import.meta.url).href;
+const runtimeReady = configure(ort);
 const styles = new Map();
 let model;
 let vocabulary;
-
-async function packaged(path) {
-  const response = await fetch(new URL(path, import.meta.url));
-  if (!response.ok) throw new Error("Missing packaged Kokoro file: " + path);
-  return response;
-}
 
 const asset = path => packaged("./model/" + path);
 const accent = createEnglishG2P(misakiData(name => packaged("./vendor/misaki/data/" + name).then(r => r.arrayBuffer())));
 
 async function prepare(voice) {
   if (!Object.hasOwn(voices, voice)) throw new Error("Unknown Kokoro voice");
+  await runtimeReady;
   model ??= asset("onnx/model_quantized.onnx").then(r => r.arrayBuffer())
     .then(bytes => ort.InferenceSession.create(new Uint8Array(bytes), { executionProviders: ["wasm"] }));
   vocabulary ??= asset("tokenizer.json").then(r => r.json()).then(data => data.model.vocab);

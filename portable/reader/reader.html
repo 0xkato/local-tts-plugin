@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; worker-src blob:; connect-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Local TTS · Offline reader</title>
+  <!-- style -->
+</head>
+<body data-state="idle">
+  <header>
+    <div class="brand"><!-- icon -->Local TTS</div>
+    <span class="offline">Offline reader</span>
+  </header>
+  <main>
+    <div class="heading">
+      <h1 id="heading">Listen to your text</h1>
+      <button id="edit" hidden>Edit text</button>
+    </div>
+    <section aria-label="Reader">
+      <textarea id="text" aria-label="Text to read" spellcheck="false" autocomplete="off"
+        placeholder="Paste an article, email or passage here…"></textarea>
+      <div id="passage" aria-label="Text being read" tabindex="0" hidden></div>
+      <div class="meta">
+        <span id="status" role="status">Opening the reader…</span>
+        <button id="sample" hidden>Try a sample</button>
+        <button id="clear" hidden>Clear</button>
+      </div>
+      <div class="controls">
+        <div class="settings">
+          <label>Voice<select id="voice"></select></label>
+          <label>Speed<select id="speed"></select></label>
+        </div>
+        <div class="transport">
+          <button id="prev" aria-label="Previous sentence" title="Previous sentence" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2v14H5zm14 0L9 12l10 7z"/></svg>
+          </button>
+          <button id="play" disabled>Play</button>
+          <button id="next" aria-label="Next sentence" title="Next sentence" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM5 5v14l10-7z"/></svg>
+          </button>
+          <button id="stop" aria-label="Stop" title="Stop" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+    <label class="save"><input id="remember" type="checkbox"> Remember this text and my place in this browser</label>
+    <p id="storage-error" role="alert" hidden></p>
+    <noscript>Open the downloaded HTML file in Chrome, Edge or Firefox with JavaScript enabled.</noscript>
+  </main>
+  <footer>
+    <span>Speech runs on this computer.</span>
+    <a href="https://github.com/0xkato/local-tts-plugin#read-on-webpages" target="_blank" rel="noopener noreferrer">Get the browser extension</a>
+    <button id="credits">Licenses</button>
+  </footer>
+  <dialog aria-labelledby="licenses">
+    <form method="dialog"><h2 id="licenses">Licenses</h2><button autofocus>Close</button></form>
+    <pre><!-- notices --></pre>
+  </dialog>
+  <!-- embedded reader -->
+</body>
+</html>

@@ -1,9 +1,10 @@
-"""Build the offline Chromium and Firefox ZIPs. Run npm ci --ignore-scripts first."""
+"""Build the offline reader and both extension ZIPs. Run npm ci --ignore-scripts first."""
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 from urllib.request import urlopen
@@ -98,7 +99,7 @@ def populate(root):
     target = root / "portable"
     target.mkdir()
     for name in ("transport.js", "audio.html", "audio.mjs", "offscreen.mjs", "firefox-transport.mjs",
-                 "synth.mjs", "text.mjs", "voices.mjs", "speech.mjs", "misaki-data.mjs"):
+                 "synth.mjs", "resources.mjs", "text.mjs", "voices.mjs", "speech.mjs", "misaki-data.mjs"):
         shutil.copy(PORTABLE / name, target / name)
 
     lock = json.loads((PORTABLE / "model-assets.json").read_text())
@@ -155,6 +156,7 @@ def archive(root, browser, version):
     }
     loader = root / "background-portable.js"
     if browser == "chromium":
+        shutil.copy(PORTABLE / "start.html", root / "Start Here.html")
         manifest.pop("browser_specific_settings")
         manifest["key"] = CHROME_KEY
         manifest["minimum_chrome_version"] = "116"
@@ -162,6 +164,7 @@ def archive(root, browser, version):
         manifest["background"] = {"service_worker": loader.name}
         loader.write_text('importScripts("portable/transport.js", "background.js");\n', encoding="utf-8")
     else:
+        (root / "Start Here.html").unlink(missing_ok=True)
         loader.unlink(missing_ok=True)
         manifest["background"] = {"type": "module", "scripts": ["portable/firefox-transport.mjs", "background.js"]}
     (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
@@ -190,3 +193,4 @@ if __name__ == "__main__":
         check_sizes(root)
         for browser in ("chromium", "firefox"):
             archive(root, browser, version)
+        subprocess.run(["node", str(ROOT / "scripts/build_reader.mjs"), str(root), str(DIST)], check=True)

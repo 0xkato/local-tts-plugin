@@ -4,6 +4,7 @@ import { catalog, voices } from "./voices.mjs";
 const rate = 24000;
 const idleMs = 5 * 60 * 1000;
 let port, worker, context, source, idleTimer, heartbeat;
+let createWorker;
 let epoch = 0, requestId = 0;
 const jobs = new Map();
 const clips = new Map();
@@ -29,7 +30,7 @@ function releaseWorker() {
 
 function request(type, fields) {
   if (!worker) {
-    worker = new Worker(new URL("./synth.mjs", import.meta.url), { type: "module" });
+    worker = createWorker();
     worker.onmessage = ({ data }) => {
       const job = jobs.get(data.id);
       if (!job) return;
@@ -218,8 +219,13 @@ function handle(message) {
   }
 }
 
-export function connectAudio(receive, disconnected) {
+function extensionWorker() {
+  return new Worker(new URL("./synth.mjs", import.meta.url), { type: "module" });
+}
+
+export function connectAudio(receive, disconnected, workerFactory = extensionWorker) {
   port?.disconnect();
+  createWorker = workerFactory;
   const channel = {
     postMessage: receive,
     disconnect() {

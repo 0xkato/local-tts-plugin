@@ -6,6 +6,7 @@ import hashlib
 import http.server
 import json
 from pathlib import Path
+import shutil
 import tempfile
 import threading
 import time
@@ -13,7 +14,7 @@ import zipfile
 
 from selenium import webdriver
 from selenium.webdriver.common.selenium_manager import SeleniumManager
-from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support.ui import Select, WebDriverWait
 
 PAGES = Path(__file__).parent / "pages"
 FIREFOX_UUID = "5b6f0d1e-8c1a-4e8f-9a51-6c0d2f3a7b10"
@@ -47,19 +48,22 @@ def open_browser(name, archive, tmp):
         service = webdriver.FirefoxService(paths["driver_path"], service_args=["--allow-system-access"])
         driver = webdriver.Firefox(options=options, service=service)
         try:
-            driver.install_addon(str(archive.resolve()), temporary=True)
+            if archive:
+                driver.install_addon(str(archive.resolve()), temporary=True)
         except Exception:
             driver.quit()
             raise
         return driver
 
-    extension = tmp / "extension"
-    with zipfile.ZipFile(archive) as package:
-        package.extractall(extension)
     options = webdriver.EdgeOptions() if name == "edge" else webdriver.ChromeOptions()
+    if archive:
+        extension = tmp / "extension"
+        with zipfile.ZipFile(archive) as package:
+            package.extractall(extension)
+        options.add_argument(f"--load-extension={extension}")
     options.binary_location = paths["browser_path"]
     for flag in ("--headless=new", "--mute-audio", "--no-first-run",
-                 f"--user-data-dir={tmp / 'profile'}", f"--load-extension={extension}",
+                 f"--user-data-dir={tmp / 'profile'}",
                  "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=localhost;127.0.0.1"):
         options.add_argument(flag)
     options.add_experimental_option("excludeSwitches", ["disable-extensions"])
@@ -130,6 +134,9 @@ def smoke(name, archive):
         manifest = json.loads(package.read("manifest.json"))
         assert "nativeMessaging" not in manifest["permissions"]
         assert "connect-src 'self'" in manifest["content_security_policy"]["extension_pages"]
+        if name != "firefox":
+            guide = package.read("Start Here.html").decode()
+            assert "chrome://extensions" in guide and "edge://extensions" in guide
     serve = functools.partial(PageHandler, directory=str(PAGES))
     with tempfile.TemporaryDirectory() as directory, http.server.ThreadingHTTPServer(("127.0.0.1", 0), serve) as site:
         threading.Thread(target=site.serve_forever, daemon=True).start()
@@ -213,9 +220,106 @@ def smoke(name, archive):
             site.shutdown()
 
 
+def check_reader(name, reader):
+    """Test a single local file, in its own directory, with no extension or helper."""
+    with tempfile.TemporaryDirectory() as directory:
+        tmp = Path(directory)
+        download = tmp / "My downloads" / "Local TTS.html"
+        download.parent.mkdir()
+        shutil.copyfile(reader, download)
+        driver = open_browser(name, None, tmp)
+        try:
+            driver.set_page_load_timeout(90)
+            driver.get(download.as_uri())
+            wait = WebDriverWait(driver, 120, poll_frequency=0.1)
+            script = driver.execute_script
+
+            def element(key):
+                return driver.find_element("id", key)
+
+            def expect(state):
+                def check(_):
+                    actual = script("return document.body.dataset.state")
+                    assert actual != "error", element("status").text
+                    return actual == state
+                wait.until(check)
+
+            script("""
+                window.heard = [];
+                const start = AudioBufferSourceNode.prototype.start;
+                AudioBufferSourceNode.prototype.start = function (...args) {
+                    const pcm = this.buffer.getChannelData(0);
+                    let sum = 0;
+                    for (const sample of pcm) sum += sample * sample;
+                    window.heard.push({rms: Math.sqrt(sum / pcm.length), samples: pcm.length});
+                    return start.apply(this, args);
+                };
+            """)
+            assert not element("play").is_enabled()
+            element("credits").click()
+            driver.find_element("css selector", "dialog button").click()
+            assert not driver.find_element("tag name", "dialog").is_displayed()
+            element("sample").click()
+            assert element("text").get_property("value")
+            element("clear").click()
+            element("text").send_keys("The reader works offline. This is the second sentence.")
+            element("play").click()
+            expect("playing")
+            element("play").click()
+            expect("paused")
+            element("next").click()
+            assert element("passage").find_element("css selector", "mark").text == "This is the second sentence."
+            element("prev").click()
+            Select(element("speed")).select_by_value("1")
+            element("play").click()
+            expect("playing")
+            element("play").click()
+            expect("paused")
+            element("next").click()
+            element("play").click()
+            expect("finished")
+            element("edit").click()
+            element("clear").click()
+            Select(element("speed")).select_by_value("1.5")
+            Select(element("voice")).select_by_value("bf_emma")
+            element("text").send_keys("The reader works offline.")
+            element("play").click()
+            expect("finished")
+            clips = script("return window.heard")
+            assert len(clips) == 4 and all(c["samples"] > 2400 and 0.0001 < c["rms"] < 1 for c in clips), clips
+            assert clips[1]["samples"] > clips[0]["samples"], ("speed did not change", clips)
+            assert clips[0] != clips[-1], "voice did not change"
+            assert script("return localStorage.length") == 0
+            element("edit").click()
+            element("clear").click()
+            element("sample").click()
+            sample = element("text").get_property("value")
+            element("remember").click()
+            element("play").click()
+            element("play").click()
+            expect("paused")
+            element("next").click()
+            driver.refresh()
+            assert element("remember").is_selected()
+            assert element("text").get_property("value") == sample
+            assert element("voice").get_property("value") == "bf_emma"
+            assert element("status").text == "Saved at sentence 2"
+            element("remember").click()
+            assert script("return localStorage.length") == 0
+            print(f"{name} standalone reader offline, Heart and Emma, pause/skip/resume, speed, bookmarks: {clips}", flush=True)
+        finally:
+            driver.quit()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("browser", choices=("chrome", "edge", "firefox"))
-    parser.add_argument("archive", type=Path)
+    parser.add_argument("archive", type=Path, nargs="?")
+    parser.add_argument("--reader", type=Path)
     args = parser.parse_args()
-    smoke(args.browser, args.archive)
+    if not (args.archive or args.reader):
+        parser.error("provide an extension archive or --reader")
+    if args.archive:
+        smoke(args.browser, args.archive)
+    if args.reader:
+        check_reader(args.browser, args.reader)

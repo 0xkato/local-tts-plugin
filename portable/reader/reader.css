@@ -1,0 +1,117 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f5f6fb;
+  --paper: #fff;
+  --ink: #1c2030;
+  --sub: #555d73;
+  --edge: #dce0eb;
+  --brand: #4a46bc;
+  --button-text: #fff;
+  --hover: #eeeefe;
+  --mark: #e3e3ff;
+  --error: #ae203b;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161b;
+    --paper: #1c1f26;
+    --ink: #eef0f6;
+    --sub: #b4bbcf;
+    --edge: #383d4b;
+    --brand: #b0baff;
+    --button-text: #15182c;
+    --hover: #2a2e3c;
+    --mark: #454574;
+    --error: #ff9aab;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: auto; width: min(94%, 890px); padding: 2rem 0; }
+header, footer, form, .controls, .meta, .settings, .transport, .heading, .brand, .save {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+header, form, .controls, .heading, .meta { justify-content: space-between; }
+.brand { font-weight: 720; font-size: 1.18rem; letter-spacing: -.025em; }
+.brand svg { width: 38px; height: 38px; }
+.offline, .meta, footer, label, #edit { color: var(--sub); font-size: .9rem; }
+.heading { margin: 2.3rem 0 1.1rem; }
+h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.3rem); font-weight: 660; letter-spacing: -.045em; }
+section, dialog {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  box-shadow: 0 6px 24px #10142d08;
+}
+textarea, #passage {
+  width: 100%;
+  height: clamp(235px, 42vh, 550px);
+  display: block;
+  padding: clamp(1.1rem, 3.5vw, 2rem);
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: 1.19rem/1.78 Georgia, "Times New Roman", serif;
+  border: none;
+  border-radius: 18px 18px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  resize: vertical;
+  min-height: 9rem;
+}
+textarea::placeholder { color: var(--sub); opacity: .9; }
+mark { background: var(--mark); color: var(--ink); border-radius: .2em; }
+.meta { min-height: 50px; padding: 0 1.3rem .6rem; }
+#status { overflow-wrap: anywhere; }
+[data-state="error"] #status, #storage-error { color: var(--error); }
+button, select, input { font: inherit; color: inherit; cursor: pointer; }
+button, select {
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  padding: .5rem .75rem;
+  min-height: 42px;
+  border-radius: 10px;
+}
+a, .meta button, footer button { color: var(--brand); text-underline-offset: .2em; }
+.meta button, footer button { background: transparent; padding: .25rem; border: 0; white-space: nowrap; }
+button { font-weight: 560; }
+button:hover:enabled { background: var(--hover); }
+button:disabled { opacity: .44; cursor: default; }
+select { display: block; margin-top: .2rem; color: var(--ink); max-width: 100%; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+textarea:focus-visible, #passage:focus-visible { outline-offset: -3px; }
+.controls { flex-wrap: wrap; border-top: 1px solid var(--edge); padding: 1rem 1.3rem 1.2rem; }
+.settings { flex: 1; }
+.transport { gap: .5rem; align-self: flex-end; }
+.transport button { display: grid; place-items: center; padding: .5rem; min-width: 42px; }
+.transport svg { width: 20px; fill: currentColor; }
+#play { background: var(--brand); border-color: var(--brand); color: var(--button-text); min-width: 6rem; }
+#play:enabled:hover { filter: brightness(1.12); }
+.save { margin: 1.2rem 0 0; gap: .45rem; }
+input { accent-color: var(--brand); width: 1rem; height: 1rem; }
+footer { margin-top: 2.2rem; flex-wrap: wrap; gap: .5rem 1.4rem; }
+footer span { margin-right: auto; }
+dialog { width: min(90%, 700px); max-height: 80vh; }
+dialog::backdrop { background: #10132090; }
+form { position: sticky; top: -1rem; background: var(--paper); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 655px) {
+  body { padding: 1rem 0; }
+  .heading { margin-top: 1.4rem; }
+  .controls { padding: .9rem; }
+  .transport { width: 100%; }
+  #play, .settings label:first-child { flex: 1; }
+  select { width: 100%; }
+  footer { margin-top: 1.4rem; }
+}
+@media (forced-colors: active) {
+  mark { text-decoration: underline; }
+  #play { border: 1px solid ButtonText; }
+}

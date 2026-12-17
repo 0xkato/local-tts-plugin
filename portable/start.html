@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set up Local TTS</title>
+  <link rel="icon" href="icons/icon-48.png">
+  <style>
+    :root { color-scheme: light dark; font: 17px/1.6 "Inter", "Segoe UI", system-ui, sans-serif; }
+    body { max-width: 650px; margin: auto; padding: 6vh 5vw; }
+    header { display: flex; align-items: center; gap: .75rem; font-weight: 650; }
+    h1 { line-height: 1.15; letter-spacing: -.035em; }
+    li { margin-bottom: 1rem; padding-left: .4rem; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: .55rem 1rem; }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    code { background: color-mix(in srgb, CanvasText 7%, Canvas); padding: .2em .45em; border-radius: .4em; user-select: all; }
+    aside { padding: .8rem 1.1rem; border-left: 4px solid #8fa2ff; }
+  </style>
+</head>
+<body>
+  <header><img src="icons/icon.svg" width="38" height="38" alt=""> Local TTS</header>
+  <main>
+    <h1>Read aloud on webpages</h1>
+    <p>All eight English voices are in this folder. You can listen offline.</p>
+    <ol>
+      <li>Extract the entire ZIP into a folder you can keep. On Windows use <strong>Extract All</strong>. On a Mac, double-click the ZIP.</li>
+      <li>Copy the address for your browser, paste it into the address bar and press Enter.
+        <dl>
+          <dt>Edge</dt><dd><code>edge://extensions</code></dd>
+          <dt>Chrome</dt><dd><code>chrome://extensions</code></dd>
+          <dt>Brave</dt><dd><code>brave://extensions</code></dd>
+        </dl>
+      </li>
+      <li>Turn on <strong>Developer mode</strong>, choose <strong>Load unpacked</strong> and select the extracted folder containing this guide and <code>manifest.json</code>.</li>
+      <li>Open or refresh an article. Highlight a sentence and click <strong>▶</strong>. The first reading can take a few seconds. For a searchable PDF, right-click your selection and choose <strong>Read aloud</strong>.</li>
+    </ol>
+    <aside>Prefer to paste text? <a href="https://github.com/0xkato/local-tts-plugin#offline-reader">Get the single-file reader</a> and open it directly in your browser.</aside>
+  </main>
+</body>
+</html>

@@ -1,33 +1,54 @@
-# Local TTS for your browser
+# Local TTS for Windows, macOS and Linux
 
-Highlight a passage on a web page and click **▶** to hear it read aloud.
-The free extension includes eight English Kokoro voices and works offline from
-the first reading. You can use it without an account, API key or separate app.
+Listen to an article with eight English Kokoro voices. Both downloads are free,
+work offline from the first reading and run without an account or a helper app.
+You only need one of them.
 
-## Download for Windows or macOS
+**[Read on webpages · Edge or Chrome (82 MB ZIP)](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.1-beta.1/local-tts-0.3.1-chromium.zip)** · [Setup](#read-on-webpages) · [Firefox preview](#firefox-preview)
 
-**[Download for Chrome, Edge or Brave (82 MB ZIP)](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.0-beta.1/local-tts-0.3.0-chromium.zip)** · [Firefox preview](#firefox-preview)
+**[Paste text · Offline reader (109 MB HTML)](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.1-beta.1/Local-TTS.html)** · [Open without installing](#offline-reader)
+
+## Read on webpages
 
 1. Extract the ZIP. On Windows, right-click it and choose **Extract All**.
-   On a Mac, double-click it. Keep the extracted folder somewhere permanent.
+   On a Mac, double-click it. On Linux, use your archive manager.
+   Keep the extracted folder somewhere permanent.
+   It contains a copy of these instructions in **Start Here.html**.
 2. Open `chrome://extensions` in Chrome, `edge://extensions` in Edge, or
    `brave://extensions` in Brave. Enable **Developer mode**, choose **Load
    unpacked**, and select the folder containing `manifest.json`.
 3. Open or refresh an article. Highlight a paragraph and click **▶**.
    The toolbar panel lets you pick a different voice.
 
-This is version 0.3.0 beta 1. Chrome and Firefox passed offline playback tests
-on Windows and macOS. Edge passed on Windows. Brave uses the same ZIP as Chrome.
-[Release notes and checksums](https://github.com/0xkato/local-tts-plugin/releases/tag/v0.3.0-beta.1)
+Upgrading from the earlier portable beta? Disable the old copy before loading
+the new folder so you only see one play button.
 
 ### Firefox preview
 
 Firefox 140 or newer can load this beta until you restart the browser. Download
-the [Firefox ZIP](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.0-beta.1/local-tts-0.3.0-firefox.zip).
+the [Firefox ZIP](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.1-beta.1/local-tts-0.3.1-firefox.zip).
 Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**
 and select the ZIP. Allow access to the site if Firefox asks.
 
-## Features
+## Offline reader
+
+1. [Download Local-TTS.html](https://github.com/0xkato/local-tts-plugin/releases/download/v0.3.1-beta.1/Local-TTS.html) and keep it anywhere you like.
+2. Open it in Edge, Chrome or Firefox. On Windows or Mac you can right-click
+   the file and choose **Open with**.
+3. Paste your text or choose **Try a sample**, then press **Play**.
+   Give the first sentence a moment to load.
+
+The reader highlights the current sentence and lets you change voice and speed.
+**Remember** saves your text and position in that browser for this file. Leave
+it off for private reading. Uncheck it to remove the saved copy before moving
+or deleting the file.
+
+[Version 0.3.1 beta 1 and checksums](https://github.com/0xkato/local-tts-plugin/releases/tag/v0.3.1-beta.1)
+· [Offline tests](https://github.com/0xkato/local-tts-plugin/actions/workflows/portable.yml)
+cover the reader and extension on Windows (Edge, Chrome, Firefox), macOS
+and Linux (Chrome, Firefox). Brave uses the Chromium ZIP and is untested.
+
+## Extension features
 
 ![Local TTS highlights the current sentence in an article, with playback controls in the corner](.github/screenshot.png)
 
@@ -44,7 +65,7 @@ and select the ZIP. Allow access to the site if Firefox asks.
 - **Light.** The voice model loads when you press play and is unloaded after
   five minutes of quiet.
 
-## Using it
+## Using the extension
 
 | Action | How |
 |---|---|
@@ -180,14 +201,14 @@ npm test
 python scripts/build_portable.py
 ```
 
-The build verifies the pinned model and voice file hashes and writes the
-archives to `dist/`. The GitHub Actions workflow tests those exact archives in
-clean browser profiles on Windows and macOS with remote connections blocked.
+The build verifies the pinned model and voice file hashes and writes both
+archives and the standalone reader to `dist/`. GitHub Actions tests them in
+clean browser profiles on Windows, macOS and Linux with remote HTTP blocked.
 To run the same check locally with Selenium installed:
 
 ```sh
-python tests/check_portable_browser.py chrome dist/local-tts-0.3.0-chromium.zip
-python tests/check_portable_browser.py firefox dist/local-tts-0.3.0-firefox.zip
+python tests/check_portable_browser.py chrome dist/local-tts-0.3.1-chromium.zip --reader dist/Local-TTS.html
+python tests/check_portable_browser.py firefox dist/local-tts-0.3.1-firefox.zip --reader dist/Local-TTS.html
 ```
 
 ### Native helper development
